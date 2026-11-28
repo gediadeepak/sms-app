@@ -7,7 +7,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$packageName = 'com.sandesh.app'
+$packageName = 'com.directmessage.app'
 # Developer-only provisioning for the inspected firebase-appcheck-debug 20.1.0 store.
 # No secret is compiled into an APK or passed as an adb command-line argument.
 if (-not (Test-Path -LiteralPath $AdbPath)) { throw 'Specify the installed Android SDK adb executable.' }

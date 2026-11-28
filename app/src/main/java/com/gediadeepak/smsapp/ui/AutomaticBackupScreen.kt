@@ -42,7 +42,7 @@ internal fun FirebaseVerificationPanel() {
         message?.let {Text(it,style=MaterialTheme.typography.bodySmall)}
         if(AppCheckSetup.isDevelopment) { TextButton(onClick={token=runCatching {AppCheckSetup.debugToken(context)}.getOrNull();if(token==null)message="No development token is available. Try Check this device first. Release builds use Play Integrity; confirm the release certificate and distribution settings in Firebase."}){Text("Show this development device's token")}
         token?.let {secret ->
-            Text("Developer registration only. Keep this token private. Firebase → Security → App Check → Apps → com.sandesh.app → Manage debug tokens.",style=MaterialTheme.typography.bodySmall)
+            Text("Developer registration only. Keep this token private. Firebase → Security → App Check → Apps → com.directmessage.app → Manage debug tokens.",style=MaterialTheme.typography.bodySmall)
             Text(secret)
             TextButton(onClick={
                 val clip=ClipData.newPlainText("Sandesh development device token",secret)

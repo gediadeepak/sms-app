@@ -5,7 +5,7 @@ android {
     namespace = "com.sandesh.watch"
     compileSdk { version = release(37) }
     defaultConfig {
-        applicationId = "com.sandesh.app"
+        applicationId = "com.directmessage.app"
         minSdk = 23
         targetSdk = 23 // Sony SWR50 / Android Wear 1.5, not a modern Play Store watch release.
         versionCode = 15

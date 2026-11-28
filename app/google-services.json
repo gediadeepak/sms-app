@@ -1,33 +1,49 @@
 {
   "project_info": {
-    "project_number": "47632793502",
-    "project_id": "sandesh-sms-app",
-    "storage_bucket": "sandesh-sms-app.firebasestorage.app"
+    "project_number": "31938179905",
+    "project_id": "directmessage-90cca",
+    "storage_bucket": "directmessage-90cca.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:47632793502:android:33b09909add86f9c15a08f",
+        "mobilesdk_app_id": "1:31938179905:android:c3654127a382d0e81b67c0",
         "android_client_info": {
-          "package_name": "com.sandesh.app"
+          "package_name": "com.directmessage.app"
         }
       },
       "oauth_client": [
         {
-          "client_id": "47632793502-p94mm4u5ujd88622tqllmd4defn83a7l.apps.googleusercontent.com",
+          "client_id": "31938179905-3asmtiqllurpo3ni0k6seb4kmp9fd8so.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.directmessage.app",
+            "certificate_hash": "65a9191135e94282b782567ecf742ba70b2cb2d8"
+          }
+        },
+        {
+          "client_id": "31938179905-7jntsh0rhj7l717qaf45t770o7ubp6v0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.directmessage.app",
+            "certificate_hash": "271579fab0d6358f3281caf4654f75787f2a9cea"
+          }
+        },
+        {
+          "client_id": "31938179905-sgegj4k5fvab9pbpourkjhlrjfu5bndu.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyAfV9ithiZ4i8li-zC0Nofkr7aAxB9odgU"
+          "current_key": "AIzaSyBcQrGxkUxzJbSKj9Q1bqNPWE28EwO-xbU"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "47632793502-p94mm4u5ujd88622tqllmd4defn83a7l.apps.googleusercontent.com",
+              "client_id": "31938179905-sgegj4k5fvab9pbpourkjhlrjfu5bndu.apps.googleusercontent.com",
               "client_type": 3
             }
           ]

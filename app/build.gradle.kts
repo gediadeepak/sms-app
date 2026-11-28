@@ -11,7 +11,7 @@ android {
     namespace = "com.gediadeepak.smsapp"
     compileSdk { version = release(37) }
     defaultConfig {
-        applicationId = "com.sandesh.app"
+        applicationId = "com.directmessage.app"
         minSdk = 24
         targetSdk = 37
         versionCode = 17
