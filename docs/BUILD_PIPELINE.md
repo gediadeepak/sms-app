@@ -66,3 +66,7 @@ node tools/Test-SmsPaging.cjs
 - **SDK/dependency download failure:** inspect Actions logs, repository access and the pinned SDK/tool versions; do not change package identity to resolve a network error.
 
 No production keystore, account administration token, live App Check debug secret or Play publishing service account is stored in the repository. See [GitHub's encrypted-secret guidance](https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions) and [Gradle's Actions guide](https://docs.gradle.org/current/userguide/github-actions.html).
+
+## Configured signing status (29 November 2026)
+
+The production environment now holds all five signing secrets, reusing the owner-authorized FuelMeter upload key. [Run 46285237879](https://github.com/gediadeepak/sms-app/actions/runs/46285237879) successfully built and verified signed phone APK/AAB and watch APK artifacts and created a draft release. The original key remains outside this repository. For later candidates, manually run `android.yml` on main with `signed_release=true`; set `draft_release=true` when a new draft is wanted. Normal pushes still skip signing intentionally. Play publishing remains manual.

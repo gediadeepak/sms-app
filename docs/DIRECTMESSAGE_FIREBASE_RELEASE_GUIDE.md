@@ -6,7 +6,7 @@ Updated 29 November 2026. This is the current setup guide for **DirectMessage**,
 
 - The phone/watch application ID is `com.directmessage.app`. This change completes visible DirectMessage branding and build artifact names.
 - The checked-in Firebase JSON matches project `directmessage-90cca` and package `com.directmessage.app`, including Google sign-in client configuration. This does not verify the live console settings.
-- The GitHub APK/AAB pipeline is pushed and its test/build path has passed. The manually triggered production job ran and failed because signing secrets were missing. No signed production release was published.
+- GitHub Actions signed release run [46285237879](https://github.com/gediadeepak/sms-app/actions/runs/46285237879) passed. The phone APK/AAB and legacy watch APK were independently verified against the reused FuelMeter upload certificate. A GitHub draft was created; nothing was submitted to or published on Google Play.
 - Production account/data deletion and physical-device release checks remain open. Completing console setup alone does not make the app ready to publish.
 
 ## 1. Accounts and services you need
@@ -106,7 +106,7 @@ Repository Settings → Environments → **production** already exists and is re
 - `SANDESH_KEY_PASSWORD`: key password.
 - `SANDESH_SIGNING_CERT_SHA256`: expected certificate fingerprint of the CI signing key.
 
-The existing secret names remain unchanged by the rebrand. Base64 is not encryption. No keystore or passwords are currently configured by this task. Follow [BUILD_PIPELINE.md](BUILD_PIPELINE.md) for private encoding instructions and artifact locations.
+The existing secret names remain unchanged by the rebrand. Base64 is not encryption. All five production secrets are now configured using the existing FuelMeter upload key. Its original private files were not changed or committed. Follow [BUILD_PIPELINE.md](BUILD_PIPELINE.md) for private encoding instructions and artifact locations.
 
 After the correct JSON/package changes are committed, run Actions → DirectMessage build and release → Run workflow → **main** → `signed_release=true`. Optionally choose `draft_release=true`. A normal push builds test/unsigned artifacts and skips the signing job. Draft creation does not publish to Play.
 
@@ -121,11 +121,15 @@ After the correct JSON/package changes are committed, run Actions → DirectMess
 7. For compatible direct APK sharing, obtain the appropriate Play-signed universal APK from Play Console. An upload-key-signed GitHub APK may not update a Play-signed installation. Test the shared APK's attestation too; keep the legacy watch's package/signing identity compatible.
 8. Record results, then review and publish the store release and any GitHub draft. The pipeline does not automatically upload to or publish on Play; no Play publishing service account is required for its current manual upload path.
 
-## What the owner needs to provide next
+## What the owner needs to complete next
 
 - Confirm fingerprints and live service setup in **`directmessage-90cca`**. The matching Android JSON is already supplied.
-- Signing keystore configured privately in the production environment, not posted in chat.
+- Keep the existing FuelMeter upload keystore and its credentials securely backed up. Production environment secrets are already configured; never post their values in chat.
 - Confirmation/tests of Auth, Firestore private rules, AI Logic, App Check and billing/quota settings in that new project.
 - Public privacy, support and deletion-request URLs before launch.
 
 Old-project accounts/cloud snapshots do not move automatically. Export an encrypted file backup before removing the old app, retain its password, disable old automatic schedules and configure the new app again. See [migration details](DIRECTMESSAGE_MIGRATION.md). No live Firebase deployment, billing change or public store release is performed by adding this guide.
+
+## First signed candidate
+
+The [signed GitHub draft](https://github.com/gediadeepak/sms-app/releases/tag/untagged-c7e8b13b1e10ab7eed85) includes `com.directmessage.app.aab` for Play upload, the signed phone/watch APKs, checksums, and a public upload certificate/fingerprint file. No private key or passwords are attached. The current JSON does not contain an Android OAuth certificate entry matching the reused upload key: verify/register its SHA-1 for directly shared APKs and refresh configuration as needed. For Play-delivered APKs, register the actual Play app-signing certificates as well. A debug-installed copy cannot necessarily be updated by the differently signed release APK; preserve a portable backup before changing installations.
