@@ -82,7 +82,7 @@ fun SandeshApp(model: SandeshViewModel, onSetup: () -> Unit = {}, onAppSettings:
     LaunchedEffect(drawer.currentValue, drawer.targetValue, newMessage, settings, assistant, blockedSenders, headsetSettings, watchSettings, spamAction, outbox, schedule, organize) {
         model.setContentOverlayVisible(drawer.isOpen || drawer.targetValue == DrawerValue.Open || newMessage || settings || assistant || blockedSenders || headsetSettings || watchSettings || spamAction != null || outbox || schedule || organize)
     }
-    if (state.error != null) AlertDialog(onDismissRequest = model::clearError, title = { Text("Sandesh needs attention") }, text = { Text(state.error.orEmpty()) }, confirmButton = { TextButton(onClick = model::clearError) { Text("OK") } })
+    if (state.error != null) AlertDialog(onDismissRequest = model::clearError, title = { Text("DirectMessage needs attention") }, text = { Text(state.error.orEmpty()) }, confirmButton = { TextButton(onClick = model::clearError) { Text("OK") } })
     if(outbox) { SendQueueScreen { outbox=false }; return }
     if (!state.ready) {
         Column(Modifier.fillMaxSize()) { TextButton(onClick={outbox=true}) { Text("Scheduled & Undo") }; Box(Modifier.weight(1f)) { SmsSetup(state, onSetup, onAppSettings, model::savePreferences, onAccount, onBackup) } }
@@ -184,7 +184,7 @@ fun SandeshApp(model: SandeshViewModel, onSetup: () -> Unit = {}, onAppSettings:
         val restoring = action == "restore"
         AlertDialog(onDismissRequest = { spamAction = null }, title = { Text(if (restoring) "Move to inbox?" else if (action == "block") "Block this sender?" else "Move to Spam?") },
             text = { Text(if (restoring) "${state.selected!!.displayName} will return to your inbox. If blocked, this sender will also be unblocked. No messages will be deleted."
-                else if (action == "block") "SMS from ${state.selected!!.displayName} will be kept silently in Spam inside Sandesh. Existing messages are preserved. Calls and other apps are unaffected."
+                else if (action == "block") "SMS from ${state.selected!!.displayName} will be kept silently in Spam inside DirectMessage. Existing messages are preserved. Calls and other apps are unaffected."
                 else "This conversation will move to Spam and future SMS in it will be silent. You can restore it from Spam at any time.") },
             confirmButton = { Button(onClick = { spamAction = null; if (restoring) model.restoreFromSpam() else model.moveToSpam(action == "block") }) { Text(if (restoring) "Move to inbox" else if (action == "block") "Block sender" else "Move to Spam") } },
             dismissButton = { TextButton(onClick = { spamAction = null }) { Text("Cancel") } })
@@ -209,7 +209,7 @@ private fun Sidebar(state: InboxState, onFolder: (Folder) -> Unit, onLine: (SimL
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
             SandeshLogo(Modifier.size(42.dp))
-            Spacer(Modifier.width(10.dp)); Text("sandesh.", fontSize = 29.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
+            Spacer(Modifier.width(10.dp)); Text("DirectMessage", fontSize = 29.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
         }
         Text("YOUR EVERYDAY, CONNECTED", fontSize = 9.sp, letterSpacing = 1.sp, color = Muted, modifier = Modifier.padding(top = 16.dp, bottom = 25.dp))
         Button(onClick = onNew, shape = RoundedCornerShape(9.dp), modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(6.dp)); Text("New message") }
@@ -246,7 +246,7 @@ private fun Sidebar(state: InboxState, onFolder: (Folder) -> Unit, onLine: (SimL
         }
         HorizontalDivider(Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Outlined.Sms, null, tint = Forest); Spacer(Modifier.width(10.dp)); Column { Text("Sandesh", fontSize = 14.sp, fontWeight = FontWeight.Medium); Text("On-device SMS", fontSize = 11.sp, color = Muted); Text(versionLabel, fontSize = 11.sp, color = Muted) } }
+            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Outlined.Sms, null, tint = Forest); Spacer(Modifier.width(10.dp)); Column { Text("DirectMessage", fontSize = 14.sp, fontWeight = FontWeight.Medium); Text("On-device SMS", fontSize = 11.sp, color = Muted); Text(versionLabel, fontSize = 11.sp, color = Muted) } }
         }
     }
 }

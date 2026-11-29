@@ -34,16 +34,16 @@ internal fun SmsSetup(state: InboxState, onSetup: () -> Unit, onAppSettings: () 
     Surface(color = Canvas, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().padding(28.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Spacer(Modifier.height(24.dp)); SandeshLogo(Modifier.size(100.dp))
-            Text("sandesh.", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Ink)
+            Text("DirectMessage", fontSize = 40.sp, fontWeight = FontWeight.Bold, color = Ink)
             Text("Your messages.\nYour two lines.", fontSize = 30.sp, lineHeight = 40.sp, color = Ink)
-            Text("Connect your phone’s SMS inbox to Sandesh. Your existing messages stay in Android’s message store.", fontSize = 16.sp, lineHeight = 26.sp, color = Muted)
+            Text("Connect your phone’s SMS inbox to DirectMessage. Your existing messages stay in Android’s message store.", fontSize = 16.sp, lineHeight = 26.sp, color = Muted)
             Surface(color = Sage, shape = MaterialTheme.shapes.medium) { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Before you switch", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text("This build handles SMS only. MMS attachments, group MMS and RCS are not supported. Making Sandesh your default can affect those messages. Keep your previous messaging app installed.", fontSize = 14.sp, lineHeight = 23.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text("This build handles SMS only. MMS attachments, group MMS and RCS are not supported. Making DirectMessage your default can affect those messages. Keep your previous messaging app installed.", fontSize = 14.sp, lineHeight = 23.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
                 Text("Messages stay on this device unless you choose encrypted backup or use optional AI. AI is off by default; generating a summary or reply shares the selected, filtered conversation text with Google.", fontSize = 13.sp, lineHeight = 22.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
             } }
             if (!state.hasTelephony) Text("No cellular messaging hardware was detected. Use a phone with SMS support.", color = MaterialTheme.colorScheme.error)
-            Button(onClick = onSetup, enabled = state.hasTelephony, modifier = Modifier.fillMaxWidth()) { Text(if (state.defaultSms) "Allow SMS and SIM permissions" else "Choose Sandesh as default SMS app") }
+            Button(onClick = onSetup, enabled = state.hasTelephony, modifier = Modifier.fillMaxWidth()) { Text(if (state.defaultSms) "Allow SMS and SIM permissions" else "Choose DirectMessage as default SMS app") }
             TextButton(onClick = onAppSettings, modifier = Modifier.fillMaxWidth()) { Text("Open Android app settings") }
             OutlinedButton(onClick = onAccount, modifier = Modifier.fillMaxWidth()) { Text("Account") }
             OutlinedButton(onClick = onBackup, modifier = Modifier.fillMaxWidth()) { Text("Backup & restore") }
@@ -83,7 +83,7 @@ internal fun SettingsScreen(state: InboxState, onSave: (Preferences) -> Unit, on
     fun toggle(section: String) { expanded = if (expanded == section) null else section }
     SettingsPage("Settings", onDismiss) {
         Column(Modifier.widthIn(max = 680.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Make Sandesh yours.", color = Muted, fontSize = 14.sp)
+            Text("Make DirectMessage yours.", color = Muted, fontSize = 14.sp)
             SettingsSection("Account & backup", "Sign-in, encrypted backups and restore", expanded == "account", { toggle("account") }) {
                 OutlinedButton(onClick = onAccount, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.AccountCircle, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Account") }
                 OutlinedButton(onClick = onBackup, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Backup, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Backup & restore") }
@@ -125,7 +125,7 @@ internal fun SettingsScreen(state: InboxState, onSave: (Preferences) -> Unit, on
                 Text(when (state.notificationStatus) {
                     SmsNotificationStatus.ENABLED -> "Sound, pop-ups and lock-screen visibility follow your Android settings."
                     SmsNotificationStatus.PERMISSION_REQUIRED -> "Allow notification permission to see new SMS alerts."
-                    SmsNotificationStatus.APP_BLOCKED -> "Android has blocked notifications for Sandesh."
+                    SmsNotificationStatus.APP_BLOCKED -> "Android has blocked notifications for DirectMessage."
                     SmsNotificationStatus.CHANNEL_BLOCKED -> "The Messages notification category is disabled in Android."
                 }, fontSize = 13.sp, color = Muted, lineHeight = 21.sp)
                 OutlinedButton(onClick = onNotifications, modifier = Modifier.fillMaxWidth()) { Text(if (state.notificationStatus == SmsNotificationStatus.ENABLED) "Notification settings" else "Enable message notifications") }
@@ -142,7 +142,7 @@ internal fun SettingsScreen(state: InboxState, onSave: (Preferences) -> Unit, on
             SettingsSection("Smartwatch", "Sony SmartWatch 3 · notification support", expanded == "watch", { toggle("watch") }) {
                 OutlinedButton(onClick = onWatch, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Watch, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Smartwatch settings") }
             }
-            SettingsSection("About Sandesh", "SMS support and storage", expanded == "about", { toggle("about") }) {
+            SettingsSection("About DirectMessage", "SMS support and storage", expanded == "about", { toggle("about") }) {
                 Text("SMS only · MMS/RCS not supported. App flags and send receipts use a private SQLite database. SMS stays in Android’s system store; encrypted backups are available under Backup & restore.", fontSize = 12.sp, lineHeight = 21.sp, color = Muted)
                 if (state.pendingMms > 0) Text("${state.pendingMms} MMS notification(s) received. Attachments cannot be downloaded or displayed. Switch back to a full messaging app for future MMS.", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
             }

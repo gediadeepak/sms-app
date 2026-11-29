@@ -1,11 +1,11 @@
 # DirectMessage: Firebase to Google Play, from scratch
 
-Updated 26 November 2026. This is the current setup guide for **DirectMessage**, Android package **`com.directmessage.app`**. It supersedes project/package examples in the older Sandesh setup notes. The store covered here is **Google Play**, plus direct APK sharing; this repository does not currently provide an iOS/App Store build.
+Updated 29 November 2026. This is the current setup guide for **DirectMessage**, Android package **`com.directmessage.app`**. It supersedes project/package examples in the older Sandesh setup notes. The store covered here is **Google Play**, plus direct APK sharing; this repository does not currently provide an iOS/App Store build.
 
 ## Current status
 
-- The rename/package changes are prepared locally; their phone build awaits a matching Firebase JSON. They are not yet on `main`.
-- The new DirectMessage Firebase project ID/configuration has not been supplied. Do not reuse the old project's registration or manually edit its JSON package.
+- The phone/watch application ID is `com.directmessage.app`. This change completes visible DirectMessage branding and build artifact names.
+- The checked-in Firebase JSON matches project `directmessage-90cca` and package `com.directmessage.app`, including Google sign-in client configuration. This does not verify the live console settings.
 - The GitHub APK/AAB pipeline is pushed and its test/build path has passed. The manually triggered production job ran and failed because signing secrets were missing. No signed production release was published.
 - Production account/data deletion and physical-device release checks remain open. Completing console setup alone does not make the app ready to publish.
 
@@ -108,7 +108,7 @@ Repository Settings → Environments → **production** already exists and is re
 
 The existing secret names remain unchanged by the rebrand. Base64 is not encryption. No keystore or passwords are currently configured by this task. Follow [BUILD_PIPELINE.md](BUILD_PIPELINE.md) for private encoding instructions and artifact locations.
 
-After the correct JSON/package changes are committed, run Actions → Android build and release → Run workflow → **main** → `signed_release=true`. Optionally choose `draft_release=true`. A normal push builds test/unsigned artifacts and skips the signing job. Draft creation does not publish to Play.
+After the correct JSON/package changes are committed, run Actions → DirectMessage build and release → Run workflow → **main** → `signed_release=true`. Optionally choose `draft_release=true`. A normal push builds test/unsigned artifacts and skips the signing job. Draft creation does not publish to Play.
 
 ## 9. Close remaining release gates and submit
 
@@ -123,7 +123,7 @@ After the correct JSON/package changes are committed, run Actions → Android bu
 
 ## What the owner needs to provide next
 
-- New DirectMessage **project ID** and refreshed **`google-services.json` for `com.directmessage.app`**, after Google sign-in/fingerprint setup.
+- Confirm fingerprints and live service setup in **`directmessage-90cca`**. The matching Android JSON is already supplied.
 - Signing keystore configured privately in the production environment, not posted in chat.
 - Confirmation/tests of Auth, Firestore private rules, AI Logic, App Check and billing/quota settings in that new project.
 - Public privacy, support and deletion-request URLs before launch.

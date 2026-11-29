@@ -46,7 +46,7 @@ object BackupCipher {
         val header = encoded.copyOfRange(0, headerSize)
         val buffer = ByteBuffer.wrap(header)
         val marker = ByteArray(magic.size).also { buffer.get(it) }
-        require(marker.contentEquals(magic) && buffer.get().toInt() == 1 && buffer.int == ITERATIONS) { "This is not a supported Sandesh backup." }
+        require(marker.contentEquals(magic) && buffer.get().toInt() == 1 && buffer.int == ITERATIONS) { "This is not a supported encrypted SMS backup." }
         val salt = ByteArray(SALT_SIZE).also { buffer.get(it) }
         val iv = ByteArray(IV_SIZE).also { buffer.get(it) }
         val key = derive(password, salt)

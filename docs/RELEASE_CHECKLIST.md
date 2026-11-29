@@ -1,21 +1,21 @@
-# Sandesh: Firebase and public release checklist
+# DirectMessage: Firebase and public release checklist
 
-Prepared 26 November 2026. Complete the steps in order. Check boxes mean verified completion, not just opening a console page. See [release preparation](RELEASE.md) for build commands and the remaining product gates.
+Updated 29 November 2026. Complete the steps in order. Check boxes mean verified completion, not just opening a console page. See [release preparation](RELEASE.md) for build commands and the remaining product gates.
 
 ## 1. Confirm the project and app identity
 
 | Item | Intended value / current status |
 | --- | --- |
-| Product name | Sandesh |
-| Phone and watch application ID | `com.sandeshsms.app` (local migration prepared) |
-| New Firebase project ID | `sandeshsms-3bbcb` |
+| Product name | DirectMessage |
+| Phone and watch application ID | `com.directmessage.app`  |
+| New Firebase project ID | `directmessage-90cca` |
 | Previous project | `sandesh-sms-app`; retain until migration is verified |
-| Supplied `google-services (5).json` | New project, but registered to **`com.sandesh.app`**; cannot build the requested new package |
-| Google sign-in in supplied new JSON | No OAuth clients; setup incomplete |
-| Build / publication status | New-package APKs blocked on matching configuration; not released |
+| Current `app/google-services.json` | Matches **`com.directmessage.app`** in **`directmessage-90cca`** |
+| Google sign-in configuration | Web OAuth client present; physical-device sign-in still needs validation |
+| Build / publication status | Firebase configuration check passes; signed public production release remains pending |
 
-- [ ] Open the [new Firebase project](https://console.firebase.google.com/project/sandeshsms-3bbcb/overview).
-- [ ] Project settings → General → Your apps → Add app → Android: register **`com.sandeshsms.app`** exactly. Do not manually edit the old JSON's package string.
+- [ ] Open the [new Firebase project](https://console.firebase.google.com/project/directmessage-90cca/overview).
+- [ ] Project settings → General → Your apps → Add app → Android: register **`com.directmessage.app`** exactly. Do not manually edit the old JSON's package string.
 - [ ] Complete fingerprints and Google provider setup below, then download the matching `google-services.json` and replace `app/google-services.json`.
 - [ ] Confirm its project ID and matching Android client before building. A JSON can legitimately contain multiple Android clients.
 
@@ -34,7 +34,7 @@ For local debug fingerprints, run `./gradlew.bat :app:signingReport`. For an own
 ## 3. Configure accounts and Google sign-in
 
 - [ ] New project → Authentication → Get started → Sign-in method: enable **Email/Password** and **Google**; save the Google support email.
-- [ ] Project settings → General → Your apps → **`com.sandeshsms.app`**: add the **SHA-1** for every certificate actually used by supported builds. Add SHA-256 as appropriate for the same signing identities.
+- [ ] Project settings → General → Your apps → **`com.directmessage.app`**: add the **SHA-1** for every certificate actually used by supported builds. Add SHA-256 as appropriate for the same signing identities.
 - [ ] Download the updated JSON after saving. Check that Google sign-in has a web OAuth client (`client_type: 3`) and that an Android OAuth credential exists for the exact package/certificate pair. The last supplied file has neither client for its new project.
 - [ ] Configure email verification/password reset templates, app name, sender/support details and the OAuth consent/branding configuration. Resolve any consent-screen testing restrictions before public use.
 - [ ] Test registration, verification email, verified sign-in, sign-out, password reset and Google sign-in on real devices. Cloud backup requires a verified account; email password reset does not recover the separate backup password.
@@ -47,7 +47,7 @@ Sandesh currently stores **encrypted backup chunks in Cloud Firestore**, not Fir
 
 - [ ] New project → Firestore Database → Create database: use the **default database, Standard edition**, select the required region and production mode. Review the location before creating it.
 - [ ] Review repository `firestore.rules`. Publish its private namespace rules in the new database. They require a signed-in, verified account whose UID matches the path. Do not use public test-mode rules or an overlapping wildcard that grants access.
-- [ ] Optional CLI deployment, only after confirming this is the intended dedicated project: `firebase deploy --only firestore:rules --project sandeshsms-3bbcb`. This changes live rules; it is not performed by adding this document.
+- [ ] Optional CLI deployment, only after confirming this is the intended dedicated project: `firebase deploy --only firestore:rules --project directmessage-90cca`. This changes live rules; it is not performed by adding this document.
 - [ ] Test access with signed-out, unverified, account A and account B clients. Only verified A should read/write A's data. Test rules and App Check independently.
 - [ ] Open Firestore Usage and billing/quota pages. Free quota currently includes **1 GiB stored data**, 50,000 document reads/day, 20,000 writes/day and 20,000 deletes/day for an eligible database; verify current limits before launch. This is shared project capacity, not a per-user allowance. Beyond free capacity, plan billing and usage controls. [Firestore limits](https://firebase.google.com/docs/firestore/quotas)
 - [ ] Estimate storage using measured encrypted backup sizes × users × retained device sources, plus metadata/index overhead. A hypothetical 5 MiB snapshot × 200 users is about 1 GiB before overhead, extra devices or manual copies.
@@ -71,7 +71,7 @@ App Check is different from account login. A user can sign in successfully while
 
 - [ ] For development: install the new debug APK and use Settings' device-verification check. Reveal/copy its token privately, or inspect the Firebase App Check Logcat message. Register that exact token in the **new project's** Manage debug tokens. Retry after propagation. Do this for each installation as needed.
 - [ ] Do not generate an unrelated UUID and expect it to match the device. Clearing data/reinstallation can produce a different token. Never commit or distribute a shared debug secret.
-- [ ] For production: App Check → Apps → `com.sandeshsms.app` → Play Integrity. Add the correct production signing SHA-256 and complete setup. The release source set already selects Play Integrity; there is no debug fallback.
+- [ ] For production: App Check → Apps → `com.directmessage.app` → Play Integrity. Add the correct production signing SHA-256 and complete setup. The release source set already selects Play Integrity; there is no debug fallback.
 - [ ] In Play Console, link Play Integrity to the **same new Cloud/Firebase project**.
 - [ ] Choose attestation requirements for actual distribution. Google's current guidance for **Play plus outside-Play distribution** requires `PLAY_RECOGNIZED` but not `LICENSED`. Follow the provider's current distribution table; an unpublished or differently signed sideload may still fail. Test the exact shared release APK, not just a Play installation.
 - [ ] Review verified/unverified request metrics. Enforce Firestore App Check after the intended release paths are verified; keep AI Logic App Check protection enabled. Security rules remain necessary even with App Check.

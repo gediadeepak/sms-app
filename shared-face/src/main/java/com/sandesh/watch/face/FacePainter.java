@@ -68,7 +68,7 @@ public final class FacePainter {
         int lcd=lcd(f.color),ink=lcdInk(f.color),gold=0xFFE0D18A;
         int ghost=Color.rgb((Color.red(lcd)*9+Color.red(ink))/10,(Color.green(lcd)*9+Color.green(ink))/10,(Color.blue(lcd)*9+Color.blue(ink))/10);
         fill(c,6,6,314,314,0xFF363938); fill(c,13,13,307,307,0xFF101312);
-        text(c,"SANDESH",27,37,15,gold,false,mono); text(c,"DUAL LCD",293,37,11,gold,true,mono);
+        text(c,"DIRECTMESSAGE",27,37,15,gold,false,mono); text(c,"DUAL LCD",293,37,11,gold,true,mono);
         fill(c,24,49,296,177,0xFF343A35); fill(c,29,54,119,169,lcd);
         text(c,f.seconds ? "SECONDS" : "HOUR",74,72,10,ink,false,mono,true);
         number(c,String.format(Locale.ROOT,"%02d",f.seconds ? clock.get(Calendar.SECOND) : FaceDesign.displayedHour(clock.get(Calendar.HOUR_OF_DAY),f.twentyFour)),39,87,31,66,ink,ghost,true);
@@ -91,7 +91,7 @@ public final class FacePainter {
     }
     private void digital(Canvas c,FaceDesign f,int battery,boolean minimal) {
         int ink=ink(f.color), accent=accent(f.color);
-        text(c,"SANDESH",160,43,13,accent,false,mono,true);
+        text(c,"DIRECTMESSAGE",160,43,13,accent,false,mono,true);
         if(!f.twentyFour) text(c,clock.get(Calendar.AM_PM)==Calendar.AM ? "AM" : "PM",285,43,12,accent,true,mono);
         int hour=FaceDesign.displayedHour(clock.get(Calendar.HOUR_OF_DAY),f.twentyFour);
         if(minimal) {

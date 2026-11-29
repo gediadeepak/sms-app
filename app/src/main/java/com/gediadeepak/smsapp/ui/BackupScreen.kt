@@ -26,7 +26,7 @@ internal enum class BackupAction { EXPORT, CLOUD_BACKUP, FILE_RESTORE, CLOUD_RES
 internal fun BackupHome(onNavigate: (AccountDestination) -> Unit) {
     PageHeading("Keep your messages close.", "Choose where to keep an encrypted copy of your SMS history.")
     BackupDestinationCard(Icons.Outlined.SaveAlt, "File backup & restore", "Save a password-protected file or restore one. No account needed.") { onNavigate(AccountDestination.FILES) }
-    BackupDestinationCard(Icons.Outlined.CloudUpload, "Cloud backup & restore", "Keep an encrypted backup with your verified Sandesh account.") { onNavigate(AccountDestination.CLOUD) }
+    BackupDestinationCard(Icons.Outlined.CloudUpload, "Cloud backup & restore", "Keep an encrypted backup with your verified DirectMessage account.") { onNavigate(AccountDestination.CLOUD) }
     BackupDestinationCard(Icons.Outlined.Schedule,"Automatic backups","Daily or weekly encrypted folder/cloud backups and last-backup status.") {onNavigate(AccountDestination.AUTOMATIC)}
     BackupStatusPanel()
     BackupLimits()

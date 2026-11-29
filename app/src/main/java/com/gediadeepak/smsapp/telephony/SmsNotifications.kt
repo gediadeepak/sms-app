@@ -60,7 +60,7 @@ object SmsNotifications {
             .setCategory(NotificationCompat.CATEGORY_MESSAGE).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setLocalOnly(localOnly).setSilent(silent)
             .setPublicVersion(NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle("Sandesh").setContentText("Open Sandesh to view this alert.").build())
+                .setContentTitle("DirectMessage").setContentText("Open DirectMessage to view this alert.").build())
         if (readSmsId != null && HeadsetReadout.selected(context) != null) {
             val action = Intent(context, ReadSmsActionReceiver::class.java).setAction(HeadsetReadout.READ)
                 .setData(Uri.parse("sandesh://read/$readSmsId")).putExtra("sms_id", readSmsId)
@@ -78,7 +78,7 @@ object SmsNotifications {
         val options = WatchSettings(context).load()
         val message = if (smsId != null && (options.actions || options.previews))
             runCatching { WatchNotifications.message(context, thread, smsId) }.getOrNull() else null
-        return post(context, thread.hashCode(), "New SMS", "Open Sandesh to read your message.",
+        return post(context, thread.hashCode(), "New SMS", "Open DirectMessage to read your message.",
             Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData(Uri.parse("sandesh://thread/$thread")).putExtra("thread_id", thread),
             smsId, tag = "$INCOMING_TAG.$thread", silent = silent) { builder ->
             if (message != null) runCatching { WatchNotifications.extend(context, builder, message, options) }
@@ -92,12 +92,12 @@ object SmsNotifications {
     }
 
     internal fun watchDraft(context: Context, message: WatchMessage, body: String) = post(context, message.thread.hashCode(),
-        "Watch reply ready to review", "Open Sandesh, review your reply, choose a SIM and tap Send. Nothing has been sent.",
+        "Watch reply ready to review", "Open DirectMessage, review your reply, choose a SIM and tap Send. Nothing has been sent.",
         WatchNotifications.reviewIntent(context, message, body), tag = "sandesh.watch-draft.${message.thread}", localOnly = true)
 
-    fun watchTest(context: Context) = post(context, -105, "Sandesh watch test", "If this alert appears on your watch, notification mirroring is working. No SMS was sent.",
+    fun watchTest(context: Context) = post(context, -105, "DirectMessage watch test", "If this alert appears on your watch, notification mirroring is working. No SMS was sent.",
         Intent(context, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
-    fun watchOpen(context: Context, thread: String) = post(context, thread.hashCode(), "Open your watch conversation", "Tap to open this conversation in Sandesh. Nothing was sent.",
+    fun watchOpen(context: Context, thread: String) = post(context, thread.hashCode(), "Open your watch conversation", "Tap to open this conversation in DirectMessage. Nothing was sent.",
         Intent(context, MainActivity::class.java).setAction(WatchNotifications.OPEN).setData(Uri.parse("sandesh://watch-open/$thread")).putExtra("thread_id", thread),
         tag = "sandesh.watch-open.$thread", localOnly = true)
     fun readoutForeground(context: Context, body: Boolean, testing: Boolean): Notification {
@@ -113,10 +113,10 @@ object SmsNotifications {
         manager(context).cancel(INCOMING_TAG, thread.hashCode())
         manager(context).cancel("$INCOMING_TAG.$thread", thread.hashCode())
     }
-    fun failure(context: Context, message: String) = post(context, -100, "Sandesh needs attention", message, Intent(context, MainActivity::class.java))
-    fun mms(context: Context) = post(context, -101, "MMS received — attachments unavailable", "This SMS-only build cannot display MMS. Open Sandesh for details.", Intent(context, MainActivity::class.java))
-    fun draft(context: Context, number: String, body: String) = post(context, -102, "Review your SMS reply", "Choose a SIM and tap Send in Sandesh.",
+    fun failure(context: Context, message: String) = post(context, -100, "DirectMessage needs attention", message, Intent(context, MainActivity::class.java))
+    fun mms(context: Context) = post(context, -101, "MMS received — attachments unavailable", "This SMS-only build cannot display MMS. Open DirectMessage for details.", Intent(context, MainActivity::class.java))
+    fun draft(context: Context, number: String, body: String) = post(context, -102, "Review your SMS reply", "Choose a SIM and tap Send in DirectMessage.",
         Intent(context, MainActivity::class.java).setAction(Intent.ACTION_SENDTO).setData(Uri.fromParts("smsto", number, null)).putExtra("sms_body", body))
-    fun test(context: Context) = post(context, -103, "Sandesh test notification", "This is a test alert, not an SMS. New message alerts use this same Messages channel.",
+    fun test(context: Context) = post(context, -103, "DirectMessage test notification", "This is a test alert, not an SMS. New message alerts use this same Messages channel.",
         Intent(context, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
 }

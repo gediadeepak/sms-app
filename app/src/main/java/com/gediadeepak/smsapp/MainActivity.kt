@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
                 if (accountState.exportRequest != null) {
                     account.exportRequestHandled()
                     val stamp = java.text.SimpleDateFormat("yyyy-MM-dd-HHmm", java.util.Locale.UK).format(java.util.Date())
-                    exportLauncher.launch("Sandesh-$stamp.sandeshbackup")
+                    exportLauncher.launch("DirectMessage-$stamp.sandeshbackup")
                 }
             }
             LaunchedEffect(accountState.restoring, accountState.inboxChanged) { model.setRestoring(accountState.restoring, accountState.inboxChanged) }
@@ -136,7 +136,7 @@ class MainActivity : ComponentActivity() {
     private fun testNotifications() {
         if (SmsNotifications.status(this) != SmsNotificationStatus.ENABLED) { requestNotifications(); return }
         if (SmsNotifications.test(this)) Toast.makeText(this, "Test alert requested. Swipe down to check your notification panel.", Toast.LENGTH_LONG).show()
-        else model.reportError("Android blocked the test notification. Check Sandesh’s notification settings.")
+        else model.reportError("Android blocked the test notification. Check DirectMessage’s notification settings.")
     }
     private fun requestContacts() {
         if (SmsAccess.allowed(this, Manifest.permission.READ_CONTACTS)) { model.refreshContacts(); return }
@@ -146,7 +146,7 @@ class MainActivity : ComponentActivity() {
         } else openAppSettings()
     }
     private fun readMessage(id: String) {
-        if (!HeadsetReadout.start(this, id, true)) model.reportError(HeadsetReadout.problem(this) ?: "Unable to start headset readout. Try again while Sandesh is open.")
+        if (!HeadsetReadout.start(this, id, true)) model.reportError(HeadsetReadout.problem(this) ?: "Unable to start headset readout. Try again while DirectMessage is open.")
     }
     private fun openAppSettings() { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
 }

@@ -14,10 +14,10 @@ data class HeadsetOutput(val key: String, val label: String)
 
 /** A Bluetooth speaker can also be A2DP, so the user explicitly selects a trusted audio output. */
 object HeadsetReadout {
-    const val READ = "com.sandesh.app.READ_SMS_ALOUD"
-    const val ANNOUNCE = "com.sandesh.app.ANNOUNCE_SMS_SENDER"
-    const val STOP = "com.sandesh.app.STOP_SMS_READOUT"
-    const val TEST = "com.sandesh.app.TEST_HEADSET_READOUT"
+    const val READ = "com.directmessage.app.READ_SMS_ALOUD"
+    const val ANNOUNCE = "com.directmessage.app.ANNOUNCE_SMS_SENDER"
+    const val STOP = "com.directmessage.app.STOP_SMS_READOUT"
+    const val TEST = "com.directmessage.app.TEST_HEADSET_READOUT"
     private val session = UUID.randomUUID().toString()
     private fun prefs(context: Context) = context.getSharedPreferences("sandesh_headset", Context.MODE_PRIVATE)
     fun announceEnabled(context: Context) = prefs(context).getBoolean("announce_sender", false)

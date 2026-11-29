@@ -6,10 +6,10 @@ Start with the complete [Firebase-to-Play guide](DIRECTMESSAGE_FIREBASE_RELEASE_
 
 ## Owner Firebase setup
 
-1. Create/select the intended DirectMessage Firebase project. Its project ID has not yet been supplied to this checkout.
+1. Create/select the intended DirectMessage Firebase project. The current project ID is `directmessage-90cca`.
 2. Project settings → General → Add app → Android: register **`com.directmessage.app`** exactly, with nickname DirectMessage.
 3. Enable Email/Password and Google under Authentication. Add the actual debug/release signing SHA-1 fingerprints to this Android registration and download its genuine `google-services.json`. Do not change an old JSON's package text by hand.
-4. Provide the downloaded file so `app/google-services.json` can be replaced and the new project ID can be recorded in the setup documents. The currently checked-in configuration belongs to the previous Sandesh registration and cannot build the new application ID.
+4. Provide the downloaded file so `app/google-services.json` can be replaced and the new project ID can be recorded in the setup documents. The checked-in JSON now matches `com.directmessage.app` in `directmessage-90cca`; configuration validation passes, while live Firebase service settings still require testing.
 5. Configure AI Logic → Gemini Developer API, create the default Standard Cloud Firestore database for encrypted SMS backup, and deploy the reviewed private rules. The app uses Firestore, not a Cloud Storage bucket.
 6. Register new-installation App Check debug tokens for development. For production, configure Play Integrity using the installed signing certificate's SHA-256, with distribution settings appropriate to both Play and shared APKs.
 7. Complete [the release checklist](RELEASE_CHECKLIST.md) and [production signing setup](BUILD_PIPELINE.md). Project IDs and package names mentioned in older setup notes refer to the previous registration until the replacement configuration is supplied.

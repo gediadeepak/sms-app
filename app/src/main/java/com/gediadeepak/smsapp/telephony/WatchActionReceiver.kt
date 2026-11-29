@@ -26,11 +26,11 @@ class WatchActionReceiver : BroadcastReceiver() {
                 val message = WatchNotifications.message(context, path[1], path[2]) ?: return@launch
                 if (intent.action == WatchNotifications.READ) DeviceSmsRepository(context).markReadThrough(message.thread, message.id, message.date)
                 else if (validNumber(message.number)) {
-                    if (reply == null) SmsNotifications.failure(context, "The watch reply was empty or exceeded 1,600 characters. Nothing was sent; compose it in Sandesh.")
+                    if (reply == null) SmsNotifications.failure(context, "The watch reply was empty or exceeded 1,600 characters. Nothing was sent; compose it in DirectMessage.")
                     else SmsNotifications.watchDraft(context, message, reply)
                 }
             } catch (_: Exception) {
-                SmsNotifications.failure(context, "The watch action could not be completed. Open Sandesh to review. Nothing was sent.")
+                SmsNotifications.failure(context, "The watch action could not be completed. Open DirectMessage to review. Nothing was sent.")
             } finally { pending.finish() }
         }
     }

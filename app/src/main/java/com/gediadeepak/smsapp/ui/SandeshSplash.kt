@@ -30,7 +30,7 @@ import com.gediadeepak.smsapp.R
 
 @Composable
 fun SandeshLogo(modifier: Modifier = Modifier) {
-    Image(painterResource(R.drawable.sandesh_logo), contentDescription = "Sandesh: a winged message lifted by a hand",
+    Image(painterResource(R.drawable.sandesh_logo), contentDescription = "DirectMessage: a winged message lifted by a hand",
         colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary), modifier = modifier)
 }
 
@@ -61,7 +61,7 @@ fun SandeshSplash(onFinished: () -> Unit) {
     }, contentAlignment = Alignment.Center) {
         if (movie == null) SandeshLogo(Modifier.size(220.dp))
         else Canvas(Modifier.widthIn(max = 480.dp).fillMaxWidth().aspectRatio(1f)
-            .semantics { contentDescription = "Sandesh is opening: a winged message flying above a supporting hand" }) {
+            .semantics { contentDescription = "DirectMessage is opening: a winged message flying above a supporting hand" }) {
             val time = (progress.value * duration).toInt().coerceIn(0, duration - 1)
             drawIntoCanvas { canvas ->
                 val native = canvas.nativeCanvas

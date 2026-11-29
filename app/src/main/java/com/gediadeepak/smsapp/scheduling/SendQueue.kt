@@ -68,7 +68,7 @@ class ScheduledSmsWorker(context:Context,params:WorkerParameters):Worker(context
                 else queue.finish(id,"SUBMITTED","Submitted to Android. Check delivery status in the conversation. SMS reference: ${uri.lastPathSegment}")
             } catch(e:Exception) {
                 queue.finish(id,"REVIEW",e.message ?: "Could not submit this message. Review before trying again.")
-                SmsNotifications.failure(applicationContext,"A scheduled message needs review. Open Sandesh → Scheduled & Undo.")
+                SmsNotifications.failure(applicationContext,"A scheduled message needs review. Open DirectMessage → Scheduled & Undo.")
             }
         }
         return Result.success()

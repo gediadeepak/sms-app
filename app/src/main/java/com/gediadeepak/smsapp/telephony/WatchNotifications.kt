@@ -17,10 +17,10 @@ internal data class WatchMessage(val id: String, val thread: String, val number:
 
 /** Phone-side Android Wear 1.x notification extensions; no watch APK or SMS transport. */
 object WatchNotifications {
-    const val REPLY = "com.sandesh.app.WATCH_DRAFT"
-    const val READ = "com.sandesh.app.WATCH_READ"
-    const val REVIEW = "com.sandesh.app.REVIEW_WATCH_DRAFT"
-    const val OPEN = "com.sandesh.app.OPEN_WATCH_THREAD"
+    const val REPLY = "com.directmessage.app.WATCH_DRAFT"
+    const val READ = "com.directmessage.app.WATCH_READ"
+    const val REVIEW = "com.directmessage.app.REVIEW_WATCH_DRAFT"
+    const val OPEN = "com.directmessage.app.OPEN_WATCH_THREAD"
     const val INPUT = "watch_reply"
 
     internal fun message(context: Context, thread: String, id: String): WatchMessage? {

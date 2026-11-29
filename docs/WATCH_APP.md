@@ -4,7 +4,7 @@ The `wear` module is a separate native Android application for the connected Son
 
 ## Install and use
 
-Build `:app:assembleDebug :wear:assembleDebug`. The **phone APK** is `app/build/outputs/apk/debug/app-debug.apk`. The **watch APK** is `wear/build/outputs/apk/debug/wear-debug.apk`. Install each on the correct device; both use application ID `com.sandesh.app` and must have the same signing certificate. Do not install the watch APK over the phone application. This version uses USB sideloading for the watch; no automatic wearable-APK embedding is configured.
+Build `:app:assembleDebug :wear:assembleDebug`. The **phone APK** is `app/build/outputs/apk/debug/app-debug.apk`. The **watch APK** is `wear/build/outputs/apk/debug/wear-debug.apk`. Install each on the correct device; both use application ID `com.directmessage.app` and must have the same signing certificate. Do not install the watch APK over the phone application. This version uses USB sideloading for the watch; no automatic wearable-APK embedding is configured.
 
 After installing/updating both apps, open the phone's **Sandesh → Settings → Smartwatch → Smartwatch settings → Enable watch inbox**. This separate opt-in starts off. Launch Sandesh from the watch's apps list and tap Refresh. It displays ten recent non-archived, non-Spam/non-blocked conversations. Tap one for the latest five message previews, bounded to 480 characters each. Sender names follow optional phone Contacts permission, then alias/number fallback. The watch follows the phone's six theme choices when receiving a response.
 

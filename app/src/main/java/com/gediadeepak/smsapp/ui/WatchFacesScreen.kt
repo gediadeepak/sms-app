@@ -65,7 +65,7 @@ internal fun WatchFacesScreen(onBack: () -> Unit) {
                         timeout?.cancel(); pending=null; faces=parsed
                         val result=response.optString("status")
                         status=when(result) {
-                            "confirm" -> "Design sent. Confirm Sandesh in the watch’s face picker to apply it."
+                            "confirm" -> "Design sent. Confirm DirectMessage in the watch’s face picker to apply it."
                             "applied" -> "Face applied on your watch."
                             "error" -> response.optString("error","Could not save face.")
                             else -> "Watch gallery updated. Save keeps a design; Apply changes the clock."
@@ -105,7 +105,7 @@ internal fun WatchFacesScreen(onBack: () -> Unit) {
             Button(onClick={request("save")},enabled=pending==null,modifier=Modifier.fillMaxWidth()) { Text("Save to watch") }
             Button(onClick={request("apply")},enabled=pending==null,modifier=Modifier.fillMaxWidth()) { Text("Apply on watch") }
             OutlinedButton(onClick={request("delete")},enabled=pending==null && faces.any { it.id==draft.id },modifier=Modifier.fillMaxWidth()) { Text("Remove saved face") }
-            Text("Choose Sandesh in the watch’s picker the first time. Later designs apply from here. Designs stay on the watch; no SMS text or cloud account is used. Ambient mode shows a simple white clock to save power.",style=MaterialTheme.typography.bodySmall)
+            Text("Choose DirectMessage in the watch’s picker the first time. Later designs apply from here. Designs stay on the watch; no SMS text or cloud account is used. Ambient mode shows a simple white clock to save power.",style=MaterialTheme.typography.bodySmall)
         }
     }
 }

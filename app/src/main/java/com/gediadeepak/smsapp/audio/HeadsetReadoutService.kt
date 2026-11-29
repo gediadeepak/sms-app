@@ -92,7 +92,7 @@ class HeadsetReadoutService : Service() {
         } catch (_: RuntimeException) { finishReadout(); return START_NOT_STICKY }
         if (testRequest) {
             if (HeadsetReadout.problem(this) != null) { fail(HeadsetReadout.problem(this)!!); return START_NOT_STICKY }
-            pendingText = "Sandesh headset readout is ready."
+            pendingText = "DirectMessage headset readout is ready."
             if (engineReady) synthesize(token) else if (engineInitialized) fail("Install an offline text-to-speech voice in Android settings.")
             handler.postDelayed({ if (!destroyed && token == generation) finishReadout() }, 30_000)
             return START_NOT_STICKY
@@ -117,7 +117,7 @@ class HeadsetReadoutService : Service() {
                 activeThread = message[0]; activeAddress = message[1]
                 val limit = minOf(TextToSpeech.getMaxSpeechInputLength() - 300, 3500)
                 val sender = message[2].take(120)
-                pendingText = if (bodyRequest) "Message from $sender. ${message[3].take(limit)}${if (message[3].length > limit) ". Open Sandesh to read the rest of this long message." else ""}" else "New SMS from $sender."
+                pendingText = if (bodyRequest) "Message from $sender. ${message[3].take(limit)}${if (message[3].length > limit) ". Open DirectMessage to read the rest of this long message." else ""}" else "New SMS from $sender."
                 if (engineReady) synthesize(token) else if (engineInitialized) fail("Install an offline text-to-speech voice in Android settings.")
                 handler.postDelayed({ if (!destroyed && token == generation) finishReadout() }, if (bodyRequest) 300_000 else 30_000)
             } catch (e: CancellationException) { throw e }

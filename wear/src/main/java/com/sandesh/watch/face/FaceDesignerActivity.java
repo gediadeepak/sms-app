@@ -54,8 +54,8 @@ public final class FaceDesignerActivity extends Activity {
         button("Save face",() -> { try { draft=read(); store.save(draft); refreshGallery(); toast("Face saved. Tap Apply to use it."); } catch(Exception e) { toast(e.getMessage()); } });
         button("Apply face",this::apply);
         button("Remove saved face",() -> { try { store.delete(draft.id); draft=store.all().get(0); refreshGallery(); bind(); toast("Saved face removed"); } catch(Exception e) { toast(e.getMessage()); } });
-        label("Apply opens the watch’s system picker. Your designs live in this gallery under one Sandesh watch face. Ambient mode uses a simple white clock; seconds stop while asleep. No SMS text is shown on the face.",12);
-        button("Back to Sandesh",this::finish);
+        label("Apply opens the watch’s system picker. Your designs live in this gallery under one DirectMessage watch face. Ambient mode uses a simple white clock; seconds stop while asleep. No SMS text is shown on the face.",12);
+        button("Back to DirectMessage",this::finish);
         bind(); content.setFocusableInTouchMode(true); content.requestFocus();
     }
     private void refreshGallery() {
@@ -83,9 +83,9 @@ public final class FaceDesignerActivity extends Activity {
             Intent apply=new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,component);
             try { startActivityForResult(apply,41); }
             catch(android.content.ActivityNotFoundException ignored) { startActivityForResult(new Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER),41); }
-        } catch(Exception e) { toast("Saved design. Long-press your clock and choose Sandesh to apply."); }
+        } catch(Exception e) { toast("Saved design. Long-press your clock and choose DirectMessage to apply."); }
     }
-    @Override protected void onActivityResult(int request,int result,Intent data) { super.onActivityResult(request,result,data); if(request==41) { WallpaperInfo current=WallpaperManager.getInstance(this).getWallpaperInfo(); toast(current!=null && new ComponentName(this,SandeshFaceService.class).equals(current.getComponent()) ? "Sandesh face applied" : "Choose Sandesh in the watch face picker to apply"); } }
+    @Override protected void onActivityResult(int request,int result,Intent data) { super.onActivityResult(request,result,data); if(request==41) { WallpaperInfo current=WallpaperManager.getInstance(this).getWallpaperInfo(); toast(current!=null && new ComponentName(this,SandeshFaceService.class).equals(current.getComponent()) ? "DirectMessage face applied" : "Choose DirectMessage in the watch face picker to apply"); } }
     private void home() { startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish(); }
     @Override public void onSaveInstanceState(Bundle state) { try { state.putString("draft",FaceStore.encode(read()).toString()); } catch(Exception ignored) {} super.onSaveInstanceState(state); }
     private Spinner spinner(String[] values) { Spinner s=new Spinner(this); ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,values); a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item); s.setAdapter(a); content.addView(s,new LinearLayout.LayoutParams(-1,dp(48))); return s; }

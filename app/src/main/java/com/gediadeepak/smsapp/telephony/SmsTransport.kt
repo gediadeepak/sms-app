@@ -17,7 +17,7 @@ import com.gediadeepak.smsapp.data.SandeshDatabase
 class SmsTransport(private val context: Context) {
     @Suppress("DEPRECATION")
     fun send(number: String, text: String, subscriptionId: Int): Uri {
-        check(SmsAccess.ready(context)) { "Make Sandesh the default SMS app and allow SMS permissions first." }
+        check(SmsAccess.ready(context)) { "Make DirectMessage the default SMS app and allow SMS permissions first." }
         require(SmsAccess.subscriptions(context).any { it.subscriptionId == subscriptionId }) { "That SIM is no longer active. Select a sending SIM again." }
         require(validNumber(number)) { "This sender cannot receive SMS replies. Check the destination number." }
         require(text.isNotBlank() && text.length <= 1600) { "Enter a message of up to 1600 characters." }
@@ -45,7 +45,7 @@ class SmsTransport(private val context: Context) {
             // An outbox row already exists: record the failed attempt, never blindly retry.
             repeat(pieces.size) { runCatching { database.recordPart(id, it, sent = -1) } }
             updateProvider(context, id, Delivery.FAILED)
-            SmsNotifications.failure(context, "SMS could not be sent. Open Sandesh to review the failed message.")
+            SmsNotifications.failure(context, "SMS could not be sent. Open DirectMessage to review the failed message.")
         }
         return uri
     }

@@ -96,7 +96,7 @@ class BackupWorker(context:Context,params:WorkerParameters):CoroutineWorker(cont
                         }
                         else {
                             val tree=DocumentFile.fromTreeUri(applicationContext,Uri.parse(prefs.getString("folder",null))) ?: error("Backup folder is unavailable. Select it again.")
-                            val file=tree.createFile("application/octet-stream","Sandesh-auto-"+System.currentTimeMillis()+".sandesh") ?: error("Could not create backup file.")
+                            val file=tree.createFile("application/octet-stream","DirectMessage-auto-"+System.currentTimeMillis()+".sandesh") ?: error("Could not create backup file.")
                             try {SmsBackupRepository(applicationContext).writeEncrypted(file.uri,encrypted);ensureActive();check(prefs.getString("config",null)==config){"Backup settings changed."}} catch(e:Exception){file.delete();throw e}
                             val history=JSONArray(prefs.getString("files","[]"));history.put(file.uri.toString())
                             while(history.length()>7) {val old=Uri.parse(history.getString(0));runCatching {DocumentFile.fromSingleUri(applicationContext,old)?.delete()};history.remove(0)}

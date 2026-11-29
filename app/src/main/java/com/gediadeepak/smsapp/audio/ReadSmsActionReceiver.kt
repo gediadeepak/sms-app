@@ -15,6 +15,6 @@ class ReadSmsActionReceiver : BroadcastReceiver() {
             Toast.makeText(context, "Unlock your phone before reading a message aloud.", Toast.LENGTH_LONG).show(); return
         }
         val id = intent.getStringExtra("sms_id") ?: return
-        if (!HeadsetReadout.start(context, id, true)) Toast.makeText(context, HeadsetReadout.problem(context) ?: "Unable to start readout. Open Sandesh and try again.", Toast.LENGTH_LONG).show()
+        if (!HeadsetReadout.start(context, id, true)) Toast.makeText(context, HeadsetReadout.problem(context) ?: "Unable to start readout. Open DirectMessage and try again.", Toast.LENGTH_LONG).show()
     }
 }

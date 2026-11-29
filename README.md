@@ -1,4 +1,6 @@
-# Sandesh
+# DirectMessage
+
+Current branding/package migration: **DirectMessage**, **`com.directmessage.app`**. Firebase project **`directmessage-90cca`** is configured; see [registration and migration steps](docs/DIRECTMESSAGE_MIGRATION.md).
 
 Native Kotlin/Jetpack Compose SMS app, with an HTML design prototype kept as a reference.
 
@@ -57,7 +59,7 @@ Release signing uses environment variables; see [release preparation](docs/RELEA
 3. In Settings, enable notifications and choose a default sending SIM or Ask every time.
 4. Choose your appearance. **Settings → Account** opens the account overview, with separate login, registration and password-reset pages. **Settings → Backup & restore** opens separate file and cloud backup pages. Cloud sign-in returns to the cloud page after a verified login. **Settings → AI assistance** enables optional Gemini summaries and editable reply suggestions. AI starts off; generation shares only previewable, filtered text from the selected conversation. See [AI setup](docs/AI_SETUP.md) for App Check and provider configuration.
 
-No seeded conversations are loaded by the Android app. Version 0.3.0 switches to the owner's release application ID **com.sandesh.app**. It installs separately from the earlier com.gediadeepak.smsapp build and does not inherit its private settings. Android's system SMS history remains available after granting access. Uninstalling Sandesh removes app metadata, but does not delete SMS held by Android's system SMS provider.
+No seeded conversations are loaded by the Android app. Version 0.11.0 changes the phone and watch application ID to **com.directmessage.app**. It installs separately from earlier com.sandesh.app and com.gediadeepak.smsapp builds and does not inherit their private settings. Export an encrypted file backup before removing an old installation; disable its automatic backups and configure backup schedules again in the new app. Install the matching new package on both phone and watch. Android's system SMS history remains available after granting access. Uninstalling Sandesh removes app metadata, but does not delete SMS held by Android's system SMS provider.
 
 ## Important current limits
 

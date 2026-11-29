@@ -5,6 +5,14 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$badging = @(& $Aapt2Path dump badging $ApkPath)
+if ($LASTEXITCODE -ne 0) { throw 'Unable to inspect APK identity.' }
+if (-not ($badging | Select-String -Quiet -Pattern "^package: name='com\.directmessage\.app'")) {
+    throw 'APK package must be com.directmessage.app.'
+}
+if ($badging -notcontains "application-label:'DirectMessage'") {
+    throw 'APK launcher label must be DirectMessage; refusing an old-branded artifact.'
+}
 $resourceDump = @(& $Aapt2Path dump resources $ApkPath)
 if ($LASTEXITCODE -ne 0) { throw 'Unable to inspect APK resources.' }
 
@@ -15,4 +23,4 @@ foreach ($resourceName in $requiredNames) {
         throw "Required Firebase resource is missing from the APK: $resourceName"
     }
 }
-Write-Output 'Verified Firebase and Google sign-in resources in the APK.'
+Write-Output 'Verified DirectMessage package/launcher label and Firebase/Google sign-in resources in the APK.'

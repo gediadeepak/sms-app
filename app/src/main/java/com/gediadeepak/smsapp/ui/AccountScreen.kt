@@ -135,12 +135,12 @@ private fun AccountHome(state: AccountState, model: AccountViewModel, onLogin: (
     val busy = state.busy != null
     SandeshLogo(Modifier.size(64.dp))
     if (state.profile.uid == null) {
-        PageHeading("Your space in Sandesh.", "Sign in to keep an encrypted cloud backup. You can keep using SMS and file backups without an account.")
+        PageHeading("Your space in DirectMessage.", "Sign in to keep an encrypted cloud backup. You can keep using SMS and file backups without an account.")
         GoogleSignInButton(state, googleAvailable, onGoogle)
         Button(onClick = onLogin, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Log in with email") }
         OutlinedButton(onClick = onRegister, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Create an account") }
     } else {
-        PageHeading(state.profile.displayName?.takeIf { it.isNotBlank() } ?: "Your Sandesh account", state.profile.email.orEmpty())
+        PageHeading(state.profile.displayName?.takeIf { it.isNotBlank() } ?: "Your DirectMessage account", state.profile.email.orEmpty())
         Surface(color = Sage, shape = MaterialTheme.shapes.medium) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(if (state.profile.verified) Icons.Outlined.VerifiedUser else Icons.Outlined.MarkEmailUnread, null, tint = Forest)
@@ -206,7 +206,7 @@ private fun AccountForm(destination: AccountDestination, state: AccountState, mo
     }, enabled = !busy && state.profile.configured, modifier = Modifier.fillMaxWidth()) { Text(when { resetting -> "Send reset link"; registering -> "Create account"; else -> "Log in" }) }
     if (destination == AccountDestination.LOGIN) {
         TextButton(onClick = { onNavigate(AccountDestination.RESET) }, enabled = !busy) { Text("Forgot password?") }
-        TextButton(onClick = { onNavigate(AccountDestination.REGISTER) }, enabled = !busy) { Text("New to Sandesh? Create an account") }
+        TextButton(onClick = { onNavigate(AccountDestination.REGISTER) }, enabled = !busy) { Text("New to DirectMessage? Create an account") }
     } else TextButton(onClick = { onNavigate(AccountDestination.LOGIN) }, enabled = !busy) { Text("Back to login") }
     if (resetting) Text("This resets your account password. Your backup password stays the same.", color = Muted, fontSize = 13.sp, lineHeight = 21.sp)
 }

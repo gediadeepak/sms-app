@@ -15,7 +15,7 @@ class IncomingSmsReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try { DeviceSmsRepository(context).receive(intent) }
-            catch (_: Exception) { SmsNotifications.failure(context, "An incoming SMS could not be saved. Open Sandesh to check SMS access.") }
+            catch (_: Exception) { SmsNotifications.failure(context, "An incoming SMS could not be saved. Open DirectMessage to check SMS access.") }
             finally { pending.finish() }
         }
     }
@@ -45,7 +45,7 @@ class SmsResultReceiver : BroadcastReceiver() {
                 }
                 SmsTransport.updateProvider(context, id, delivery)
                 if (delivery == com.gediadeepak.smsapp.core.Delivery.FAILED) SmsNotifications.failure(context, "SMS sending failed. Some parts may have sent; check the message before trying again.")
-            } catch (_: Exception) { SmsNotifications.failure(context, "A send result could not be recorded. Check the message status in Sandesh before retrying.") }
+            } catch (_: Exception) { SmsNotifications.failure(context, "A send result could not be recorded. Check the message status in DirectMessage before retrying.") }
             finally { pending.finish() }
         }
     }

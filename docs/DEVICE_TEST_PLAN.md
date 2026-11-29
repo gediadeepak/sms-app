@@ -4,7 +4,7 @@ Use test recipients you control. Sending real SMS can incur carrier charges. Nev
 
 ## Setup and reading
 
-- Install the com.sandesh.app APK (a separate install from the old package). Verify no sample messages appear and system SMS is available after granting access.
+- Install the com.directmessage.app APK (a separate install from the old package). Verify no sample messages appear and system SMS is available after granting access.
 - Decline the default role and permissions: the app stays on setup, with no SMS access.
 - Grant the default role, then permissions. Verify old inbox/sent messages appear, with correct unread state.
 - Revoke SMS or phone-state access while running; the app returns to setup and stops accessing the inbox. Restore access and verify recovery.

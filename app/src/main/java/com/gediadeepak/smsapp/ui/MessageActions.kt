@@ -10,7 +10,7 @@ import android.widget.Toast
 
 internal fun copyMessage(context: Context, text: String) {
     try {
-        val clip = ClipData.newPlainText("Sandesh message", text)
+        val clip = ClipData.newPlainText("DirectMessage message", text)
         clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
         if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, "Message copied", Toast.LENGTH_SHORT).show()

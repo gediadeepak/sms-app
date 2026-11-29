@@ -38,7 +38,7 @@ public final class WatchActivity extends Activity implements GoogleApiClient.Con
     private JSONArray rows;
     private JSONObject detail;
     private int background = Color.rgb(15,22,32), ink = Color.WHITE, muted = 0xFFBBC7D8, accent = 0xFF4169D8, card = 0xFF202E40;
-    private final Runnable timeout = () -> { if (visible && busy) { retire(); showStatus("No phone response. Install/update Sandesh on the paired phone, then tap Refresh."); } };
+    private final Runnable timeout = () -> { if (visible && busy) { retire(); showStatus("No phone response. Install/update DirectMessage on the paired phone, then tap Refresh."); } };
     private final Runnable expire = () -> { if (visible) { retire(); showStatus("Previews cleared. Tap Refresh to load again."); } };
 
     @Override public void onCreate(Bundle state) {
@@ -55,7 +55,7 @@ public final class WatchActivity extends Activity implements GoogleApiClient.Con
     }
     @Override protected void onStart() { super.onStart(); client.connect(); }
     @Override protected void onResume() { super.onResume(); visible = true; if (listenerReady && client.isConnected()) request(thread == null ? "inbox" : "thread"); }
-    @Override protected void onPause() { visible = false; retire(); showStatus("Previews cleared. Open Sandesh to refresh."); super.onPause(); }
+    @Override protected void onPause() { visible = false; retire(); showStatus("Previews cleared. Open DirectMessage to refresh."); super.onPause(); }
     @Override protected void onStop() {
         listenerReady = false;
         if (client.isConnected()) Wearable.MessageApi.removeListener(client,this);
@@ -100,7 +100,7 @@ public final class WatchActivity extends Activity implements GoogleApiClient.Con
                 if (thread != null) value.put("thread",thread);
                 Wearable.MessageApi.sendMessage(client,peer,WatchProtocol.REQUEST,WatchProtocol.bytes(value.toString(),WatchProtocol.MAX_REQUEST))
                     .setResultCallback(sent -> runOnUiThread(() -> {
-                        if (visible && id.equals(token) && !sent.getStatus().isSuccess()) { retire(); showStatus("Could not reach Sandesh on the phone. Tap Refresh."); }
+                        if (visible && id.equals(token) && !sent.getStatus().isSuccess()) { retire(); showStatus("Could not reach DirectMessage on the phone. Tap Refresh."); }
                     }));
             } catch (Exception ignored) { retire(); showStatus("Could not prepare the request. Tap Refresh."); }
         }));
@@ -139,13 +139,13 @@ public final class WatchActivity extends Activity implements GoogleApiClient.Con
 
     private String error(String status) {
         switch (status) {
-            case "disabled": return "On your phone: Sandesh → Settings → Smartwatch → Enable watch inbox. Then tap Refresh here.";
-            case "access": return "Open Sandesh on the phone and finish default SMS / permission setup.";
+            case "disabled": return "On your phone: DirectMessage → Settings → Smartwatch → Enable watch inbox. Then tap Refresh here.";
+            case "access": return "Open DirectMessage on the phone and finish default SMS / permission setup.";
             case "unavailable": return "This conversation is unavailable, archived, spam or blocked.";
-            case "opened": return "Check your phone: tap the Sandesh notification to open this conversation. Nothing was sent.";
-            case "notifications": return "Enable Sandesh notifications on the phone, or open Sandesh manually.";
+            case "opened": return "Check your phone: tap the DirectMessage notification to open this conversation. Nothing was sent.";
+            case "notifications": return "Enable DirectMessage notifications on the phone, or open DirectMessage manually.";
             case "busy": return "Please wait a moment, then tap Refresh.";
-            default: return "Sandesh could not load messages. Check the phone and tap Refresh.";
+            default: return "DirectMessage could not load messages. Check the phone and tap Refresh.";
         }
     }
     private void retire() {
@@ -156,7 +156,7 @@ public final class WatchActivity extends Activity implements GoogleApiClient.Con
         content.removeAllViews(); content.setBackgroundColor(background);
         ((View)content.getParent()).setBackgroundColor(background);
         LinearLayout headingRow=new LinearLayout(this); headingRow.setOrientation(LinearLayout.HORIZONTAL); headingRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        TextView title=new TextView(this); title.setText("Sandesh"); title.setTextSize(21); title.setTextColor(ink); title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        TextView title=new TextView(this); title.setText("DirectMessage"); title.setTextSize(21); title.setTextColor(ink); title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         headingRow.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         Button faces=new Button(this); faces.setText("Faces"); faces.setAllCaps(false); faces.setTextSize(11); faces.setContentDescription("Create and apply watch faces");
         faces.setOnClickListener(v->startActivity(new android.content.Intent(this,com.sandesh.watch.face.FaceDesignerActivity.class)));
@@ -173,7 +173,7 @@ public final class WatchActivity extends Activity implements GoogleApiClient.Con
     private void renderInbox() throws Exception {
         base("10 recent conversations · tap to read");
         button("Refresh",() -> request("inbox"));
-        if (rows.length() == 0) text("No inbox conversations. Check Sandesh on your phone.",15,muted,false);
+        if (rows.length() == 0) text("No inbox conversations. Check DirectMessage on your phone.",15,muted,false);
         for (int i=0;i<rows.length();i++) {
             JSONObject row = rows.getJSONObject(i);
             final String id = row.optString("thread");

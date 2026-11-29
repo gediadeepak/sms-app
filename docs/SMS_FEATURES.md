@@ -32,7 +32,7 @@ File backup does not require Firebase. Cloud backup requires both a verified acc
 
 1. On that phone, open Backup & restore → Cloud backup & restore → Device verification help.
 2. Tap Check this device, then Show this development device's token and Copy token. Keep it private.
-3. In the **sandesh-sms-app** Firebase project, open Security → App Check → Apps → the Sandesh Android app → Manage debug tokens. Register that phone's token.
+3. In the **directmessage-90cca** Firebase project, open Security → App Check → Apps → the Sandesh Android app → Manage debug tokens. Register that phone's token.
 4. Retry device verification and cloud backup. If verification succeeds but Firestore denies access, refresh the account and check its verified-email claim and the deployed Firestore rules.
 
 The helper reads the pinned debug SDK's own existing private token; it does not replace tokens, put a shared secret in the APK or bypass verification. Production builds use Play Integrity and hide the debug-token control. Production distribution still requires the correct release certificate and Firebase attestation configuration.

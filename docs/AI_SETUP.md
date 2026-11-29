@@ -1,10 +1,10 @@
-# Sandesh AI setup (0.6.0)
+# DirectMessage AI setup
 
-Sandesh uses Firebase AI Logic with the Gemini Developer API and `gemini-3.5-flash-lite`. It makes one text request per explicit action. There are no embedded Gemini secrets, autonomous replies, background inbox uploads, model tools or business grouping in this version.
+DirectMessage uses Firebase AI Logic with the Gemini Developer API and `gemini-3.5-flash-lite`. It makes one text request per explicit action. There are no embedded Gemini secrets, autonomous replies, background inbox uploads, model tools or business grouping in this version.
 
 ## Owner setup
 
-1. Select **Sandesh-SMS-App**, not another Firebase project. Finish **AI services → AI Logic → Get started → Gemini Developer API**.
+1. Select Firebase project **directmessage-90cca**. Finish **AI services → AI Logic → Get started → Gemini Developer API**.
 2. Keep App Check enforced for AI Logic. Do not disable enforcement to make a development build work.
 3. Configure the project's billing, provider quotas and any spending controls appropriate to your rollout. Review Google's terms and data-handling settings before processing real SMS. Budget alerts are notifications, not hard spending caps.
 4. Leave AI monitoring/prompt capture disabled unless you have separately assessed and disclosed its handling of SMS content. Sandesh does not enable monitoring or analytics itself.
@@ -17,7 +17,7 @@ The debug source set installs the App Check debug provider. No debug secret is s
 2. Tap **Check device verification**. This does not require enabling AI and does not share SMS or call Gemini.
 3. If this installation is not registered, verification fails and the debug provider prints the token needed for registration.
 4. In Android Studio Logcat, find the **DebugAppCheckProvider** message. Treat its debug token as a credential: keep it private, do not commit it, and do not paste it into issue reports or public chats.
-5. Register the token in **Firebase → Security → App Check → Apps → com.sandesh.app → Manage debug tokens**. Retry the verification button after registration propagates.
+5. Register the token in **Firebase → Security → App Check → Apps → com.directmessage.app → Manage debug tokens**. Retry the verification button after registration propagates.
 6. Once verification succeeds, enable AI and test generation using only synthetic, non-sensitive messages. Review the text preview before sharing. Verification success alone does not prove the Gemini API, model access, billing or quota are ready.
 
 By default, tokens are installation-specific. A fresh emulator, cleared application data or a different laptop/phone may require its own registration. The supplied Firebase configuration and OAuth signing fingerprints remain necessary for account sign-in; they do not replace App Check registration.
@@ -44,7 +44,7 @@ This developer utility relies on the inspected preference layout of `firebase-ap
 
 The release source set installs Play Integrity. The debug provider dependency is only in `debugImplementation`; no debug-token fallback is shipped in release.
 
-Register `com.sandesh.app` with Play Integrity under Firebase App Check and configure the correct release signing SHA-256 fingerprints. For Google Play distribution, use the Play App Signing certificate rather than only the upload certificate. Check attestation requirements against your intended distribution, including physical phones and any sideload testing. Use a properly signed internal test build before release. An unsigned release APK/AAB cannot establish a production attestation setup.
+Register `com.directmessage.app` with Play Integrity under Firebase App Check and configure the correct release signing SHA-256 fingerprints. For Google Play distribution, use the Play App Signing certificate rather than only the upload certificate. Check attestation requirements against your intended distribution, including physical phones and any sideload testing. Use a properly signed internal test build before release. An unsigned release APK/AAB cannot establish a production attestation setup.
 
 ## Behaviour and limits
 

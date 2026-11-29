@@ -37,7 +37,7 @@ internal fun FirebaseVerificationPanel() {
     }
     OutlinedCard(Modifier.fillMaxWidth()) {Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Text("Device verification help",style=MaterialTheme.typography.titleMedium)
-        Text(if(AppCheckSetup.isDevelopment) "Account email verification and device verification are different. A development APK needs this phone's own Firebase App Check registration. File backup works without either check." else "Device verification checks this installation. Use Sandesh from its configured release channel. File backup works without device verification.",style=MaterialTheme.typography.bodySmall)
+        Text(if(AppCheckSetup.isDevelopment) "Account email verification and device verification are different. A development APK needs this phone's own Firebase App Check registration. File backup works without either check." else "Device verification checks this installation. Use DirectMessage from its configured release channel. File backup works without device verification.",style=MaterialTheme.typography.bodySmall)
         Button(enabled=!busy,onClick={scope.launch {busy=true;try {FirebaseVerification.check();message="This device passed verification. If cloud backup still fails, refresh your account and check Firestore access."}catch(e:CancellationException){throw e}catch(e:Exception){message=e.message}finally{busy=false}}}){Text(if(busy)"Checking…" else "Check this device")}
         message?.let {Text(it,style=MaterialTheme.typography.bodySmall)}
         if(AppCheckSetup.isDevelopment) { TextButton(onClick={token=runCatching {AppCheckSetup.debugToken(context)}.getOrNull();if(token==null)message="No development token is available. Try Check this device first. Release builds use Play Integrity; confirm the release certificate and distribution settings in Firebase."}){Text("Show this development device's token")}
@@ -45,10 +45,10 @@ internal fun FirebaseVerificationPanel() {
             Text("Developer registration only. Keep this token private. Firebase → Security → App Check → Apps → com.directmessage.app → Manage debug tokens.",style=MaterialTheme.typography.bodySmall)
             Text(secret)
             TextButton(onClick={
-                val clip=ClipData.newPlainText("Sandesh development device token",secret)
+                val clip=ClipData.newPlainText("DirectMessage development device token",secret)
                 if(Build.VERSION.SDK_INT>=33)clip.description.extras=PersistableBundle().apply {putBoolean("android.content.extra.IS_SENSITIVE",true)}
                 (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
-                message="Token copied. Register it privately in the Sandesh Firebase project, then retry."
+                message="Token copied. Register it privately in the DirectMessage Firebase project, then retry."
             }){Text("Copy token")}
         } }
     } }
@@ -75,7 +75,7 @@ internal fun AutomaticBackupPage() {
     Text(if(stamp==0L)"No automatic backup has completed yet." else "Last successful automatic backup: "+DateFormat.getDateTimeInstance().format(Date(stamp)))
     store.prefs.getString("error","")?.takeIf {it.isNotEmpty()}?.let {Text(it,color=MaterialTheme.colorScheme.error)}
     error?.let {Text(it,color=MaterialTheme.colorScheme.error)}
-    Text("Backups run daily or weekly when Android allows background work. For automatic encryption only, Sandesh keeps your backup password encrypted with Android Keystore on this phone. Keep the password yourself to restore on another phone; account password reset cannot recover it.")
+    Text("Backups run daily or weekly when Android allows background work. For automatic encryption only, DirectMessage keeps your backup password encrypted with Android Keystore on this phone. Keep the password yourself to restore on another phone; account password reset cannot recover it.")
     Row {FilterChip(selected=mode=="file",onClick={mode="file"},enabled=!busy,label={Text("Folder")});Spacer(Modifier.width(8.dp));FilterChip(selected=mode=="cloud",onClick={mode="cloud"},enabled=!busy,label={Text("Cloud")})}
     if(mode=="file") {OutlinedButton(onClick={picker.launch(null)},enabled=!busy){Text("Choose backup folder")};Text(if(folder.isBlank())"Choose a folder with persistent access." else "Backup folder selected.");Text("Keeps seven completed automatic copies for this configuration. The newest copy is written before an older copy is removed.",style=MaterialTheme.typography.bodySmall)}
     else {Text("Automatic cloud copies are kept separately for each phone. Choose the phone on the cloud restore page. Uses the account signed in when enabled; signing out disables cloud automation.");FirebaseVerificationPanel()}

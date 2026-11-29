@@ -130,7 +130,7 @@ class AccountViewModel(application: Application) : AndroidViewModel(application)
             } finally { password.fill('\u0000') }
         }
     }
-    fun confirmRestore() = run("Restoring messages. Keep Sandesh open…", timeout = false) {
+    fun confirmRestore() = run("Restoring messages. Keep DirectMessage open…", timeout = false) {
         val plain = pendingRestore ?: error("Restore preview expired. Choose the backup again.")
         mutableState.update { it.copy(restoring = true) }
         try {
@@ -146,14 +146,14 @@ class AccountViewModel(application: Application) : AndroidViewModel(application)
         is FirebaseAuthException -> when (error.errorCode) {
             "ERROR_INVALID_CREDENTIAL", "ERROR_WRONG_PASSWORD", "ERROR_USER_NOT_FOUND" -> "Unable to sign in. Check your email and password."
             "ERROR_EMAIL_ALREADY_IN_USE" -> "This email already has an account. Sign in or reset its password."
-            "ERROR_OPERATION_NOT_ALLOWED" -> "This sign-in method is not enabled for Sandesh yet."
+            "ERROR_OPERATION_NOT_ALLOWED" -> "This sign-in method is not enabled for DirectMessage yet."
             "ERROR_INVALID_EMAIL" -> "Enter a valid email address."
             "ERROR_WEAK_PASSWORD" -> "Choose a stronger account password."
             "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" -> "Use the sign-in method originally used for this email."
             "ERROR_TOO_MANY_REQUESTS" -> "Too many attempts. Please wait and try again."
             else -> "Account service could not complete the request. Check your connection and try again."
         }
-        is FirebaseFirestoreException -> if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) "Cloud backup access was denied after verification. Refresh your account and check that the Sandesh Firestore rules allow this verified account. File backup still works without Firebase." else "Cloud backup could not complete. Check your connection and try again."
+        is FirebaseFirestoreException -> if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) "Cloud backup access was denied after verification. Refresh your account and check that the DirectMessage Firestore rules allow this verified account. File backup still works without Firebase." else "Cloud backup could not complete. Check your connection and try again."
         is IllegalArgumentException, is IllegalStateException -> error.message ?: "The operation could not be completed."
         else -> "The operation could not be completed. Check your connection or selected backup file and try again."
     }

@@ -166,6 +166,6 @@ class SmsBackupRepository(private val context: Context) {
         ThemeMode.valueOf(p.getString("theme")); p.getBoolean("suggestions")
         return root
     }
-    private fun requireAccess() { check(SmsAccess.ready(context)) { "Make Sandesh the default SMS app and grant SMS permissions before backing up or restoring." } }
+    private fun requireAccess() { check(SmsAccess.ready(context)) { "Make DirectMessage the default SMS app and grant SMS permissions before backing up or restoring." } }
     companion object { private const val FORMAT = "sandesh.sms.backup" }
 }

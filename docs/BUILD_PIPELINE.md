@@ -1,6 +1,6 @@
 # APK, AAB and release pipeline
 
-The workflow **Android build and release** runs on pushes to `main`, pull requests, and manually under GitHub → Actions. It uses Java 25, Android SDK 37, Build Tools 36.0.0, Node 24 and the checked-in Gradle wrapper. External actions are pinned to commit IDs.
+The workflow **DirectMessage build and release** runs on pushes to `main`, pull requests, and manually under GitHub → Actions. It uses Java 25, Android SDK 37, Build Tools 36.0.0, Node 24 and the checked-in Gradle wrapper. External actions are pinned to commit IDs.
 
 ## Every push or pull request
 
@@ -8,11 +8,11 @@ The workflow **Android build and release** runs on pushes to `main`, pull reques
 2. Run isolated Firebase configuration checks, SQLite/send-queue/paging checks, core and watch-protocol unit tests, and phone debug/release plus watch debug lint.
 3. Build phone and watch debug APKs, phone unsigned release APK, and phone unsigned release AAB.
 4. Check Firebase resources in the debug and optimized phone APKs.
-5. Upload `sandesh-build-<run>` containing named APKs/AAB, the source commit and SHA-256 file checksums. Save test/lint reports separately, including on failure. Download artifacts from the run's Actions page; GitHub packages these downloads as ZIP files.
+5. Upload `directmessage-build-<run>` containing named APKs/AAB, the source commit and SHA-256 file checksums. Save test/lint reports separately, including on failure. Download artifacts from the run's Actions page; GitHub packages these downloads as ZIP files.
 
 Debug APKs use the debug App Check provider and need per-installation allowlisting. Unsigned release artifacts are **not ready to install or publish**. This workflow does not deploy Firebase rules, change billing or upload to Google Play.
 
-The package migration to `com.sandeshsms.app` remains local until a genuinely matching Firebase JSON is supplied. The pipeline on `main` builds its committed app identity/configuration. It intentionally rejects a mismatched migration rather than substituting another project's options or shipping disabled account features.
+The committed application ID is `com.directmessage.app`, using Firebase project `directmessage-90cca`. Configuration checks reject a mismatched JSON rather than substituting another project or disabling account features.
 
 ## Configure signed builds once
 
@@ -37,9 +37,9 @@ Use your actual private file path. Find the signing certificate with `keytool -l
 ## Build a signed candidate
 
 1. Push the intended source/configuration to `main`. Bump both application version/code values before a release; do not reuse a published version code.
-2. Actions → Android build and release → Run workflow → select **main**.
+2. Actions → DirectMessage build and release → Run workflow → select **main**.
 3. Check **signed_release**. Optionally check **draft_release** to attach the signed outputs to a draft GitHub release. Checking draft alone does not build a signed candidate.
-4. The normal test/build job must pass first. The signing job then uses the production environment, builds a signed phone APK/AAB and legacy watch APK, verifies their signing certificates and the AAB signature, checks optimized Firebase resources, and uploads `sandesh-signed-release-<run>`.
+4. The normal test/build job must pass first. The signing job then uses the production environment, builds a signed phone APK/AAB and legacy watch APK, verifies their signing certificates and the AAB signature, checks optimized Firebase resources, and uploads `directmessage-signed-release-<run>`.
 5. Inspect the reports, commit and checksums. Test the exact candidate on physical devices, including a second phone. Complete [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 6. Upload the signed AAB to Play internal testing manually. For public APK sharing compatible with Play signing, obtain the appropriate Play-signed universal APK from Play Console. A GitHub candidate signed with an upload key is not automatically interchangeable with Play's APK.
 7. Publish the reviewed GitHub draft and roll out on Play only after the release gates pass. The pipeline creates drafts only; it does not publish releases or store submissions automatically.

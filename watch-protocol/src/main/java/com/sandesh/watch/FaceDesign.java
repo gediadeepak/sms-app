@@ -13,7 +13,7 @@ public final class FaceDesign {
         this.id=id; this.name=name.trim(); this.style=style; this.color=color;
         this.date=date; this.battery=battery; this.seconds=seconds; this.twentyFour=twentyFour;
     }
-    public static FaceDesign retro() { return new FaceDesign("retro-default","Sandesh Retro","RETRO","GREEN",true,true,true,true); }
+    public static FaceDesign retro() { return new FaceDesign("retro-default","DirectMessage Retro","RETRO","GREEN",true,true,true,true); }
     private static boolean contains(String[] values,String value) { for (String item:values) if(item.equals(value)) return true; return false; }
     public static int segmentMask(char digit) {
         // Clockwise a,b,c,d,e,f, then middle g.

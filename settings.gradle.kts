@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Sandesh"
+rootProject.name = "DirectMessage"
 include(":app", ":core", ":watch-protocol", ":wear")

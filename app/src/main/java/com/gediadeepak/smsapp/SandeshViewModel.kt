@@ -255,7 +255,7 @@ class SandeshViewModel(application: Application) : AndroidViewModel(application)
                 state.value.selectedId?.let { loadHistory(it) }
                 invalidateAiIfChanged()
             } catch (e: CancellationException) { throw e }
-            catch (_: SecurityException) { mutableState.update { it.copy(loading = false, permissionsGranted = false, conversations = emptyList(), error = "SMS access changed. Check Sandesh’s permissions.") } }
+            catch (_: SecurityException) { mutableState.update { it.copy(loading = false, permissionsGranted = false, conversations = emptyList(), error = "SMS access changed. Check DirectMessage’s permissions.") } }
             catch (_: Exception) { mutableState.update { it.copy(loading = false, error = "Could not load the SMS inbox. Check access and try Refresh.") } }
         }
     }
@@ -477,7 +477,7 @@ class SandeshViewModel(application: Application) : AndroidViewModel(application)
             if (threadId != null) try { ensureThread(threadId) } catch (_: Exception) { reportError("Could not load the watch conversation. Nothing was sent."); return@launch }
             val conversation = state.value.conversations.find { it.id == threadId }
             if (!state.value.ready || conversation == null || conversation.spam || conversation.blocked || !validNumber(conversation.number)) {
-                reportError("This watch reply can no longer be opened. Check SMS access and the conversation in Sandesh. Nothing was sent."); return@launch
+                reportError("This watch reply can no longer be opened. Check SMS access and the conversation in DirectMessage. Nothing was sent."); return@launch
             }
             val existing = if (state.value.selectedId == threadId) state.value.draft else drafts[threadId]?.first.orEmpty()
             val combined = WatchReplyRules.merge(existing, body)
