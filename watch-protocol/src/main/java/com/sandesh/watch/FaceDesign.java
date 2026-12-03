@@ -2,7 +2,7 @@ package com.sandesh.watch;
 
 /** Validated local clock design; independent of SMS and wearable transport. */
 public final class FaceDesign {
-    public static final String[] STYLES = {"RETRO", "DIGITAL", "ANALOG", "MINIMAL", "RETRO_DUAL"};
+    public static final String[] STYLES = {"RETRO", "DIGITAL", "ANALOG", "MINIMAL", "RETRO_DUAL", "WORLD_TIME"};
     public static final String[] COLORS = {"GREEN", "BLUE", "DARK", "PURPLE", "ROSE", "AMBER"};
     public final String id, name, style, color;
     public final boolean date, battery, seconds, twentyFour;

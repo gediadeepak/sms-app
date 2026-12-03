@@ -43,13 +43,14 @@ public final class FaceRenderCheckActivity extends Activity {
                 new FacePainter().draw(new Canvas(clipped),new Rect(40,40,360,360),new FaceDesign("check","Check",style,color,true,true,true,false),sample.getTimeInMillis(),82,false,false,false);
                 if(clipped.getPixel(0,0)!=0xFFAA00AA || clipped.getPixel(399,399)!=0xFFAA00AA) throw new IllegalStateException("Preview escaped its bounds");
             }
-            clipped.recycle(); android.util.Log.i("SandeshFaceCheck","All 30 style/color previews stayed inside bounds");
+            clipped.recycle(); android.util.Log.i("SandeshFaceCheck","All "+(FaceDesign.STYLES.length*FaceDesign.COLORS.length)+" style/color previews stayed inside bounds");
             boolean dual=getIntent().getBooleanExtra("dual",false);
-            FaceDesign design=dual ? new FaceDesign("dual","Retro Dual","RETRO_DUAL","GREEN",true,true,true,true) : FaceDesign.retro();
+            boolean world=getIntent().getBooleanExtra("world",false);
+            FaceDesign design=world ? new FaceDesign("world","India & London","WORLD_TIME","BLUE",true,true,true,true) : dual ? new FaceDesign("dual","Retro Dual","RETRO_DUAL","GREEN",true,true,true,true) : FaceDesign.retro();
             new FacePainter().draw(new Canvas(bitmap),new Rect(0,0,320,320),design,sample.getTimeInMillis(),82,ambient,true,false);
             int panel=bitmap.getPixel(20,20);
-            if(!dual && (ambient ? panel!=0xFF000000 : panel!=0xFFB9C4AD)) throw new IllegalStateException("Unexpected clock palette");
-            File output=new File(getFilesDir(),dual ? "face-check-dual.png" : ambient ? "face-check-ambient.png" : "face-check-active.png");
+            if(!world && !dual && (ambient ? panel!=0xFF000000 : panel!=0xFFB9C4AD)) throw new IllegalStateException("Unexpected clock palette");
+            File output=new File(getFilesDir(),world ? (ambient ? "face-check-world-ambient.png" : "face-check-world.png") : dual ? "face-check-dual.png" : ambient ? "face-check-ambient.png" : "face-check-active.png");
             try(FileOutputStream stream=new FileOutputStream(output)) { bitmap.compress(Bitmap.CompressFormat.PNG,100,stream); }
             android.util.Log.i("SandeshFaceCheck",ambient ? "Ambient render passed" : "Active render passed");
         } catch(Exception ignored) { android.util.Log.e("SandeshFaceCheck","Clock render failed"); }

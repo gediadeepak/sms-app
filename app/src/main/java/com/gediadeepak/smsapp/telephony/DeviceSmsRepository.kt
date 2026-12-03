@@ -81,6 +81,7 @@ class DeviceSmsRepository(private val context: Context) {
     }
     companion object {
         private val incomingLock = Any()
+        internal fun <T> withIncomingLock(action: () -> T): T = synchronized(incomingLock, action)
         fun subscriptionFrom(intent: android.content.Intent): Int? {
             val modern = if (android.os.Build.VERSION.SDK_INT >= 26) intent.getIntExtra(android.telephony.SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX, -1) else -1
             if (modern >= 0) return modern

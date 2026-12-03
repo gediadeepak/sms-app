@@ -4,6 +4,7 @@ package com.gediadeepak.smsapp.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -56,6 +57,18 @@ fun SandeshApp(model: SandeshViewModel, onSetup: () -> Unit = {}, onAppSettings:
     val aiAccess by model.aiAccess.collectAsStateWithLifecycle()
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    val snackbar=remember {SnackbarHostState()}
+    LaunchedEffect(state.bulkNotice) {state.bulkNotice?.let {snackbar.showSnackbar(it);model.clearBulkNotice(it)}}
+    BackHandler(enabled=state.bulkScope!=null || state.bulkBusy) {if(!state.bulkBusy)model.clearBulkSelection()}
+    if(state.bulkBusy && state.bulkDelete==null)BulkBusyDialog()
+    if(state.bulkDelete!=null) {
+        val targets=state.bulkDelete!!
+        AlertDialog(onDismissRequest=model::dismissBulkDelete,
+            title={Text("Delete ${targets.size} SMS?")},
+            text={Text("Permanently delete these messages from ${targets.map {it.thread}.distinct().size} conversations on this phone? This cannot be undone. SMS arriving after this selection are not included. MMS, drafts and scheduled sends are unchanged.")},
+            confirmButton={TextButton(onClick=model::confirmBulkDelete,enabled=!state.bulkBusy) {Text(if(state.bulkBusy) "Deleting…" else "Delete",color=MaterialTheme.colorScheme.error)}},
+            dismissButton={TextButton(onClick=model::dismissBulkDelete,enabled=!state.bulkBusy){Text("Cancel")}})
+    }
     var outbox by rememberSaveable { mutableStateOf(false) }
     var schedule by rememberSaveable { mutableStateOf(false) }
     var organize by rememberSaveable { mutableStateOf(false) }
@@ -79,8 +92,8 @@ fun SandeshApp(model: SandeshViewModel, onSetup: () -> Unit = {}, onAppSettings:
         }
     }
     LaunchedEffect(state.selected == null) { if (state.selected == null) spamAction = null }
-    LaunchedEffect(drawer.currentValue, drawer.targetValue, newMessage, settings, assistant, blockedSenders, headsetSettings, watchSettings, spamAction, outbox, schedule, organize) {
-        model.setContentOverlayVisible(drawer.isOpen || drawer.targetValue == DrawerValue.Open || newMessage || settings || assistant || blockedSenders || headsetSettings || watchSettings || spamAction != null || outbox || schedule || organize)
+    LaunchedEffect(drawer.currentValue, drawer.targetValue, newMessage, settings, assistant, blockedSenders, headsetSettings, watchSettings, spamAction, outbox, schedule, organize,state.bulkScope,state.bulkDelete,state.bulkBusy) {
+        model.setContentOverlayVisible(drawer.isOpen || drawer.targetValue == DrawerValue.Open || newMessage || settings || assistant || blockedSenders || headsetSettings || watchSettings || spamAction != null || outbox || schedule || organize || state.bulkScope!=null || state.bulkDelete!=null || state.bulkBusy)
     }
     if (state.error != null) AlertDialog(onDismissRequest = model::clearError, title = { Text("DirectMessage needs attention") }, text = { Text(state.error.orEmpty()) }, confirmButton = { TextButton(onClick = model::clearError) { Text("OK") } })
     if(outbox) { SendQueueScreen { outbox=false }; return }
@@ -126,13 +139,14 @@ fun SandeshApp(model: SandeshViewModel, onSetup: () -> Unit = {}, onAppSettings:
         LaunchedEffect(wide) { if (wide && state.selected == null) state.visible.firstOrNull()?.let { model.select(it.id) } }
         val openSettings = { settings = true; scope.launch { drawer.close() }; Unit }
         val startMessage = { forwardedId = null; newMessage = true; scope.launch { drawer.close() }; Unit }
-        BackHandler(enabled = state.selectedId != null && !drawer.isOpen && !newMessage && !settings && !assistant && !blockedSenders && !headsetSettings && spamAction == null) { model.back() }
+        BackHandler(enabled = state.selectedId != null && state.bulkScope==null && !state.bulkBusy && !drawer.isOpen && !newMessage && !settings && !assistant && !blockedSenders && !headsetSettings && spamAction == null) { model.back() }
         val navigation: @Composable () -> Unit = {
             Sidebar(state, onFolder = { model.folder(it); scope.launch { drawer.close() } },
                 onLine = { model.filter(it); scope.launch { drawer.close() } }, onNew = startMessage, onSettings = openSettings, onQueue = { outbox=true; scope.launch { drawer.close() } }, modifier = Modifier.width(drawerWidth))
         }
         val workspace: @Composable () -> Unit = {
             Scaffold(
+                snackbarHost={SnackbarHost(snackbar)},
                 modifier = Modifier.fillMaxSize().imePadding(), containerColor = Canvas,
                 topBar = {
                     if (!wide && state.selected != null) {
@@ -162,7 +176,10 @@ fun SandeshApp(model: SandeshViewModel, onSetup: () -> Unit = {}, onAppSettings:
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))) {
                     if (wide || state.selectedId == null) {
                         Inbox(state, Modifier.then(if (wide) Modifier.width(330.dp) else Modifier.weight(1f)), model::select,
-                            model::search, model::filter, startMessage, compact = !wide, onNotifications = onNotifications, onContacts = onContacts, onLoadMore = model::loadMoreInbox)
+                            model::search, model::filter, startMessage, compact = !wide, onNotifications = onNotifications, onContacts = onContacts, onLoadMore = model::loadMoreInbox,
+                            onToggleSelection={model.startBulkSelection("inbox",it)},onStartSelection={model.startBulkSelection("inbox")},
+                            onSelectAll={model.selectAllBulk("inbox")},onClearSelection=model::clearBulkSelection,
+                            onMarkRead={model.markBulkRead()},onMarkAllRead={model.markBulkRead(true)},onDelete={model.prepareBulkDelete()})
                     }
                     if (wide) VerticalDivider()
                     if (wide || state.selectedId != null) {
@@ -252,15 +269,19 @@ private fun Sidebar(state: InboxState, onFolder: (Folder) -> Unit, onLine: (SimL
 }
 
 @Composable
-private fun Inbox(state: InboxState, modifier: Modifier, onSelect: (String) -> Unit, onSearch: (String) -> Unit, onFilter: (SimLine?) -> Unit, onNew: () -> Unit, compact: Boolean = true, onNotifications: () -> Unit = {}, onContacts: () -> Unit = {}, onLoadMore: () -> Unit = {}) {
+private fun Inbox(state: InboxState, modifier: Modifier, onSelect: (String) -> Unit, onSearch: (String) -> Unit, onFilter: (SimLine?) -> Unit, onNew: () -> Unit, compact: Boolean = true, onNotifications: () -> Unit = {}, onContacts: () -> Unit = {}, onLoadMore: () -> Unit = {},
+    onToggleSelection:(String)->Unit={},onStartSelection:()->Unit={},onSelectAll:()->Unit={},onClearSelection:()->Unit={},onMarkRead:()->Unit={},onMarkAllRead:()->Unit={},onDelete:()->Unit={}) {
+    val selecting=state.bulkScope=="inbox"
+    val groupBusinesses=state.preferences.groupBusinesses&&!selecting
+    var menu by remember {mutableStateOf(false)}
     val groupOrder = linkedMapOf<String,Int>()
-    fun groupKey(c:Conversation)=if(state.preferences.groupBusinesses && !c.pinned) BusinessGroups.label(c.vendor,c.number)?.let { "vendor:"+it } ?: ("thread:"+c.id) else ("thread:"+c.id)
+    fun groupKey(c:Conversation)=if(groupBusinesses && !c.pinned) BusinessGroups.label(c.vendor,c.number)?.let { "vendor:"+it } ?: ("thread:"+c.id) else ("thread:"+c.id)
     state.visible.forEachIndexed { index,c -> groupOrder.putIfAbsent(groupKey(c),index) }
     val businessMembers=state.visible.filter { !it.pinned }.groupBy { BusinessGroups.label(it.vendor,it.number) }
     val groupedVisible = state.visible.sortedBy { groupOrder[groupKey(it)] }
     val expandedGroups = remember { mutableStateMapOf<String,Boolean>() }
     val displayRows=groupedVisible.filter { c ->
-        val group=if(state.preferences.groupBusinesses && !c.pinned) BusinessGroups.label(c.vendor,c.number) else null
+        val group=if(groupBusinesses && !c.pinned) BusinessGroups.label(c.vendor,c.number) else null
         group==null || expandedGroups[group]==true || businessMembers[group]?.firstOrNull()?.id==c.id
     }
     val list = key(state.folder, state.filterLine, state.query) { rememberLazyListState() }
@@ -269,12 +290,22 @@ private fun Inbox(state: InboxState, modifier: Modifier, onSelect: (String) -> U
         if (!state.preferences.groupBusinesses && atEnd && state.inboxNext != null && !state.loading && !state.loadingMore && state.inboxPageError == null) onLoadMore()
     }
     Column(modifier.fillMaxHeight()) {
+        if(selecting)BulkSelectionBar(state.bulkSelected.size,state.bulkBusy,onClearSelection,onSelectAll,onDelete,onMarkRead)
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, top = 16.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(if (state.folder == Folder.INBOX) "All messages" else "${state.folder.label} messages", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 if (!compact) Text("Two lines. One happy inbox.", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 5.dp))
             }
             IconButton(onClick = onNew) { Icon(Icons.Outlined.Edit, "New conversation", tint = Muted, modifier = Modifier.size(20.dp)) }
+            Box {
+                IconButton(onClick={menu=true},enabled=!state.bulkBusy){Icon(Icons.Outlined.MoreVert,"Inbox actions")}
+                DropdownMenu(expanded=menu,onDismissRequest={menu=false}) {
+                    DropdownMenuItem(text={Text("Select conversations")},onClick={menu=false;onStartSelection()})
+                    DropdownMenuItem(text={Text("Select all")},onClick={menu=false;onSelectAll()})
+                    DropdownMenuItem(text={Text("Mark all as read")},onClick={menu=false;onMarkAllRead()})
+                    Text("Current folder, search and SIM filter",Modifier.padding(12.dp),style=MaterialTheme.typography.bodySmall)
+                }
+            }
         }
         OutlinedTextField(value = state.query, onValueChange = onSearch, placeholder = { Text("Search conversations", fontSize = 14.sp) },
             leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(20.dp)) }, singleLine = true,
@@ -298,14 +329,15 @@ private fun Inbox(state: InboxState, modifier: Modifier, onSelect: (String) -> U
         if (state.visible.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text(if (state.loading) "Loading conversations…" else if (state.query.isNotBlank()) "No matching conversations." else "A little space for new conversations.", Modifier.padding(24.dp), color = Muted, fontSize = 14.sp) }
         else LazyColumn(state = list, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 9.dp)) {
             items(displayRows, key = { it.id }) { c ->
-                val group = if(state.preferences.groupBusinesses && !c.pinned) BusinessGroups.label(c.vendor,c.number) else null
+                val group = if(groupBusinesses && !c.pinned) BusinessGroups.label(c.vendor,c.number) else null
                 val members = if(group!=null) businessMembers[group].orEmpty() else emptyList()
                 val firstInGroup = members.firstOrNull()?.id==c.id
                 if(group!=null && firstInGroup) TextButton(onClick={expandedGroups[group]=expandedGroups[group]!=true},modifier=Modifier.fillMaxWidth()) { Text("$group · "+members.size+" loaded conversations "+if(expandedGroups[group]==true) "▴" else "▾") }
                 if(group==null || expandedGroups[group]==true) {
                 val last = c.messages.lastOrNull()
-                Row(Modifier.fillMaxWidth().background(if (c.id == state.selectedId) Sage else Color.Transparent, RoundedCornerShape(10.dp))
-                    .clickable { onSelect(c.id) }.padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
+                Row(Modifier.fillMaxWidth().background(if (if(selecting)c.id in state.bulkSelected else c.id == state.selectedId) Sage else Color.Transparent, RoundedCornerShape(10.dp))
+                    .combinedClickable(enabled=!state.bulkBusy,onClick={if(selecting)onToggleSelection(c.id) else onSelect(c.id)},onLongClickLabel="Select conversation",onLongClick={onToggleSelection(c.id)}).padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
+                    if(selecting)Checkbox(checked=c.id in state.bulkSelected,onCheckedChange={onToggleSelection(c.id)},enabled=!state.bulkBusy,modifier=Modifier.size(36.dp))
                     if(c.pinned) Icon(Icons.Outlined.PushPin,"Pinned",Modifier.size(14.dp),tint=Forest)
                     Avatar(c.initials, c.displayName); Spacer(Modifier.width(11.dp))
                     Column(Modifier.weight(1f)) {
@@ -383,6 +415,7 @@ private fun Thread(state: InboxState, modifier: Modifier, model: SandeshViewMode
         return
     }
     val scroll = key(c.id) { rememberLazyListState() }
+    val selecting=state.bulkScope==c.id
     val oldestVisible by remember(scroll) { derivedStateOf { val info = scroll.layoutInfo; info.totalItemsCount > 0 && (info.visibleItemsInfo.maxOfOrNull { it.index } ?: -1) >= info.totalItemsCount - 6 } }
     LaunchedEffect(oldestVisible, c.id, c.hasOlderMessages, c.messages.size, state.historyLoading, state.historyPageError) {
         if (oldestVisible && c.historyReady && c.hasOlderMessages && !state.historyLoading && state.historyPageError == null) model.loadMoreMessages()
@@ -390,6 +423,7 @@ private fun Thread(state: InboxState, modifier: Modifier, model: SandeshViewMode
     val readAvailable = !c.spam && !c.blocked && HeadsetReadout.selected(LocalContext.current) != null && state.notificationStatus == SmsNotificationStatus.ENABLED
     LaunchedEffect(c.id, c.messages.lastOrNull()?.id) { if (scroll.firstVisibleItemIndex < 3) scroll.scrollToItem(0) }
     Column(modifier.fillMaxHeight()) {
+        if(selecting)BulkSelectionBar(state.bulkSelected.size,state.bulkBusy,model::clearBulkSelection,{model.selectAllBulk(c.id)},{model.prepareBulkDelete()})
         if (showHeader) ConversationHeader(c, null, model::star, model::archive, if (state.preferences.aiEnabled && (state.preferences.aiReplies || state.preferences.aiSummaries) && !c.spam && !c.blocked) ({ onAssistant(if (state.preferences.aiReplies) AiTask.REPLIES else AiTask.SUMMARY) }) else null, onSpamAction)
         if (c.spam || c.blocked) Row(Modifier.fillMaxWidth().background(Sage).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (c.blocked) "Blocked sender · messages kept in Spam" else "Spam · notifications silenced", Modifier.weight(1f), fontSize = 12.sp, color = Forest)
@@ -411,7 +445,9 @@ private fun Thread(state: InboxState, modifier: Modifier, model: SandeshViewMode
                         HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
-                MessageBubble(m, state.preferences, if (readAvailable && !m.outgoing) ({ onReadMessage(m.id) }) else null, { onForward(m.id) })
+                MessageBubble(m, state.preferences, if (readAvailable && !m.outgoing) ({ onReadMessage(m.id) }) else null, { onForward(m.id) },
+                    selecting=selecting,selected=selecting&&m.id in state.bulkSelected,onToggle={model.startBulkSelection(c.id,m.id)},
+                    onDelete={model.prepareBulkDelete(c.id,setOf(m.id))})
             }
             if (state.historyLoading || state.historyPageError != null || c.hasOlderMessages) item(key = "history-page") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
@@ -420,26 +456,33 @@ private fun Thread(state: InboxState, modifier: Modifier, model: SandeshViewMode
                 }
             }
         }
-        if (!c.spam && !c.blocked) ConversationComposer(state, model, onAssistant, onSchedule)
+        if (!c.spam && !c.blocked && state.bulkScope==null && !state.bulkBusy) ConversationComposer(state, model, onAssistant, onSchedule)
     }
 
 }
 
 @Composable
-private fun MessageBubble(message: Message, preferences: Preferences, onRead: (() -> Unit)? = null, onForward: () -> Unit) {
+private fun MessageBubble(message: Message, preferences: Preferences, onRead: (() -> Unit)? = null, onForward: () -> Unit,
+    selecting:Boolean=false,selected:Boolean=false,onToggle:()->Unit={},onDelete:()->Unit={}) {
     val context = LocalContext.current
     var actions by remember(message.id) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = if (message.outgoing) Alignment.End else Alignment.Start) {
         Box(Modifier.widthIn(max = 360.dp).fillMaxWidth(.9f)) {
             Surface(shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomEnd = if (message.outgoing) 3.dp else 14.dp, bottomStart = if (message.outgoing) 14.dp else 3.dp),
+                border=if(selected)BorderStroke(2.dp,MaterialTheme.colorScheme.primary) else null,
                 color = if (message.outgoing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClickLabel = "Message actions", onLongClick = { actions = true })) {
-                Text(message.text, modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp), fontSize = 16.sp, lineHeight = 26.sp, color = if (message.outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
+                modifier = Modifier.fillMaxWidth().combinedClickable(onClick = {if(selecting)onToggle()}, onLongClickLabel = "Select message", onLongClick = onToggle)) {
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    if(selecting)Checkbox(checked=selected,onCheckedChange={onToggle()})
+                    Text(message.text, modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 13.dp), fontSize = 16.sp, lineHeight = 26.sp, color = if (message.outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
+                }
             }
             DropdownMenu(expanded = actions, onDismissRequest = { actions = false }) {
+                DropdownMenuItem(text = { Text("Select") }, onClick = { actions = false; onToggle() }, leadingIcon = { Icon(Icons.Outlined.CheckBox, null) })
                 DropdownMenuItem(text = { Text("Copy") }, onClick = { actions = false; copyMessage(context, message.text) }, leadingIcon = { Icon(Icons.Outlined.ContentCopy, null) })
                 DropdownMenuItem(text = { Text("Forward") }, onClick = { actions = false; onForward() }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Send, null) })
                 DropdownMenuItem(text = { Text("Share") }, onClick = { actions = false; shareMessage(context, message.text) }, leadingIcon = { Icon(Icons.Outlined.Share, null) })
+                DropdownMenuItem(text = { Text("Delete") }, onClick = { actions = false; onDelete() }, leadingIcon = { Icon(Icons.Outlined.Delete, null) })
             }
         }
         Row(Modifier.widthIn(max = 360.dp).fillMaxWidth(.9f).padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -450,8 +493,8 @@ private fun MessageBubble(message: Message, preferences: Preferences, onRead: ((
                 Text(when (message.delivery) { Delivery.SENDING -> "Sending…"; Delivery.SENT -> "Sent"; Delivery.DELIVERED -> "Delivered"; Delivery.FAILED -> "Send failed"; Delivery.UNDELIVERED -> "Not delivered"; else -> "Status unknown" }, modifier = Modifier.weight(1f), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (message.delivery == Delivery.FAILED || message.delivery == Delivery.UNDELIVERED) MaterialTheme.colorScheme.error else Muted)
             }
             if (!message.outgoing) Spacer(Modifier.weight(1f))
-            if (onRead != null) IconButton(onClick = onRead, modifier = Modifier.size(28.dp)) { Icon(Icons.AutoMirrored.Outlined.VolumeUp, "Read message through selected headset", Modifier.size(15.dp), tint = Forest) }
-            IconButton(onClick = { actions = true }, modifier = Modifier.size(28.dp)) { Icon(Icons.Outlined.MoreHoriz, "Copy, forward or share message", Modifier.size(16.dp), tint = Muted) }
+            if (!selecting && onRead != null) IconButton(onClick = onRead, modifier = Modifier.size(28.dp)) { Icon(Icons.AutoMirrored.Outlined.VolumeUp, "Read message through selected headset", Modifier.size(15.dp), tint = Forest) }
+            if(!selecting)IconButton(onClick = { actions = true }, modifier = Modifier.size(28.dp)) { Icon(Icons.Outlined.MoreHoriz, "Message actions", Modifier.size(16.dp), tint = Muted) }
         }
     }
 }

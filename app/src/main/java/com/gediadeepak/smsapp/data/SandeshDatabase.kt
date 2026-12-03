@@ -64,6 +64,12 @@ class SandeshDatabase private constructor(context: Context) : SQLiteOpenHelper(c
             if (c.moveToFirst()) ThreadMetadata(c.getInt(0) != 0, c.getInt(1) != 0, c.getString(2), c.getInt(3) != 0, c.getInt(4) != 0, c.getString(5)) else null
         }
     }
+    fun removeThreadMetadata(id:String) {writableDatabase.delete("thread_metadata","thread_id=?",arrayOf(id))}
+    fun forgetMessageParts(ids:Collection<String>) {
+        com.gediadeepak.smsapp.core.BulkSms.batches(ids).forEach {batch->
+            writableDatabase.delete("send_parts","sms_id IN (${batch.joinToString(","){"?"}})",batch.toTypedArray())
+        }
+    }
     @Synchronized fun updateMetadata(id: String, transform: (ThreadMetadata) -> ThreadMetadata) {
         val changed = transform(threadMetadata(id) ?: ThreadMetadata())
         writableDatabase.insertWithOnConflict("thread_metadata", null, ContentValues().apply {

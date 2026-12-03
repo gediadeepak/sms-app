@@ -35,6 +35,8 @@ data class InboxState(
     val inboxIds: List<String>? = null, val inboxNext: SmsPageKey? = null,
     val loadingMore: Boolean = false, val inboxPageError: String? = null,
     val historyLoading: Boolean = false, val historyPageError: String? = null,
+    val bulkScope: String? = null, val bulkSelected: Set<String> = emptySet(), val bulkBusy: Boolean = false,
+    val bulkDelete: List<SmsTarget>? = null, val bulkNotice: String? = null,
 ) {
     val selected get() = conversations.find { it.id == selectedId }
     val visible get() = inboxIds?.let { ids -> val byId = conversations.associateBy { it.id }; ids.mapNotNull(byId::get).sortedByDescending { it.pinned } }
@@ -194,7 +196,7 @@ class SandeshViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun refresh() {
-        if (restoring) return
+        if (restoring || state.value.bulkBusy) return
         val version = ++refreshVersion
         refreshJob?.cancel()
         inboxMoreJob?.cancel()
@@ -249,7 +251,7 @@ class SandeshViewModel(application: Application) : AndroidViewModel(application)
                         summary.copy(messages = old?.messages ?: summary.messages, historyReady = old != null || summary.historyReady,
                             hasOlderMessages = old?.hasOlderMessages ?: summary.hasOlderMessages,
                             unread = if (summary.id == visibleThread) 0 else summary.unread, contactName = summary.contactName.takeIf { contactsStillAllowed })
-                    }, inboxIds = result.first.items.map { it.id }, inboxNext = result.first.next, inboxPageError = null,
+                    }, inboxIds = (result.first.items+filterConversations(emptyThreads.values.toList(),current.folder,current.filterLine,current.query)).distinctBy {it.id}.map {it.id}, inboxNext = result.first.next, inboxPageError = null,
                         contactsGranted = contactsStillAllowed, contacts = if (contactsStillAllowed) result.third else emptyList(), loading = false, pendingMms = pendingMms, blockedSenders = blocked)
                 }
                 state.value.selectedId?.let { loadHistory(it) }
@@ -324,6 +326,8 @@ class SandeshViewModel(application: Application) : AndroidViewModel(application)
         }) }
     }
     fun select(id: String) {
+        if(state.value.bulkBusy)return
+        clearBulkSelection()
         if (state.value.selectedId != id) cancelAi()
         rememberDraft()
         if (state.value.conversations.none { it.id == id }) return
@@ -338,10 +342,10 @@ class SandeshViewModel(application: Application) : AndroidViewModel(application)
         if (visible) viewModelScope.launch(Dispatchers.IO) { runCatching { repository.markRead(id) } }
         loadHistory(id)
     }
-    fun back() { cancelAi(); historyJob?.cancel(); historyVersion++; rememberDraft(); releaseHistory(state.value.selectedId); mutableState.update { it.copy(selectedId = null, draft = "", sendSubscriptionId = null, historyLoading = false, historyPageError = null) } }
-    fun folder(folder: Folder) { back(); mutableState.update { it.copy(folder = folder) }; restartInbox() }
-    fun filter(line: SimLine?) { back(); mutableState.update { it.copy(filterLine = line) }; restartInbox() }
-    fun search(query: String) { mutableState.update { it.copy(query = query) }; restartInbox() }
+    fun back() { if(state.value.bulkBusy)return; if(state.value.bulkScope!=null){clearBulkSelection();return}; cancelAi(); historyJob?.cancel(); historyVersion++; rememberDraft(); releaseHistory(state.value.selectedId); mutableState.update { it.copy(selectedId = null, draft = "", sendSubscriptionId = null, historyLoading = false, historyPageError = null) } }
+    fun folder(folder: Folder) { if(state.value.bulkBusy)return; clearBulkSelection(); back(); mutableState.update { it.copy(folder = folder) }; restartInbox() }
+    fun filter(line: SimLine?) { if(state.value.bulkBusy)return; clearBulkSelection(); back(); mutableState.update { it.copy(filterLine = line) }; restartInbox() }
+    fun search(query: String) { if(state.value.bulkBusy)return; clearBulkSelection(); mutableState.update { it.copy(query = query) }; restartInbox() }
     fun draft(value: String) { mutableState.update { it.copy(draft = value.take(1600)) } }
     fun clearError() { mutableState.update { it.copy(error = null) } }
     fun reportError(message: String) { mutableState.update { it.copy(error = message) } }
@@ -511,6 +515,134 @@ class SandeshViewModel(application: Application) : AndroidViewModel(application)
                 else newConversation("", number, resolveSendingSubscription(state.value.preferences.defaultSubscriptionId, state.value.subscriptions.map { it.subscriptionId }), body)
             }
         }
+    }
+    fun startBulkSelection(scope: String, id: String? = null) {
+        if(state.value.bulkBusy || restoring)return
+        if(scope!="inbox" && scope!=state.value.selectedId)return
+        cancelAi()
+        val old=state.value
+        val ids=if(old.bulkScope==scope) old.bulkSelected else emptySet()
+        mutableState.update {it.copy(bulkScope=scope,bulkSelected=if(id==null) ids else if(id in ids) ids-id else ids+id,bulkDelete=null)}
+    }
+    fun clearBulkSelection() {if(!state.value.bulkBusy)mutableState.update {it.copy(bulkScope=null,bulkSelected=emptySet(),bulkDelete=null)}}
+    fun dismissBulkDelete() {if(!state.value.bulkBusy){mutableState.update {it.copy(bulkDelete=null)};refresh()}}
+    fun clearBulkNotice(message:String) {mutableState.update {if(it.bulkNotice==message)it.copy(bulkNotice=null) else it}}
+    private fun beginBulkAction() {
+        refreshJob?.cancel();refreshVersion++;inboxMoreJob?.cancel();historyJob?.cancel();historyVersion++
+        mutableState.update {it.copy(bulkBusy=true,loading=false,loadingMore=false,historyLoading=false)}
+    }
+    private suspend fun allMatchingThreads(snapshot:InboxState):Set<String> {
+        val ids=linkedSetOf<String>()
+        var after:SmsPageKey?=null
+        do {
+            val page=providerLoad {paging.inbox(snapshot.subscriptions,snapshot.folder,snapshot.filterLine,snapshot.query,after,SmsPaging.SIZE,it)}
+            ids.addAll(page.items.map {it.id})
+            require(ids.size<=BulkSms.MAX_TARGETS) {"Too many conversations. Narrow the inbox filter first."}
+            after=page.next
+        } while(after!=null)
+        return ids
+    }
+    fun selectAllBulk(scope:String) {
+        if(state.value.bulkBusy || restoring)return
+        startBulkSelection(scope)
+        val snapshot=state.value
+        if(snapshot.bulkScope!=scope)return
+        beginBulkAction()
+        viewModelScope.launch {
+            try {
+                val ids=if(scope=="inbox") allMatchingThreads(snapshot) else withContext(Dispatchers.IO) {
+                    BulkSmsRepository(context).snapshot(listOf(scope),threads=true).map {it.id}.toSet()
+                }
+                mutableState.update {it.copy(bulkSelected=ids,bulkNotice=if(ids.isEmpty()) "No SMS to select." else null)}
+            } catch(e:CancellationException){throw e}
+            catch(e:Exception){reportError(e.message ?: "Could not select messages.")}
+            finally {mutableState.update {it.copy(bulkBusy=false)};refresh()}
+        }
+    }
+    fun prepareBulkDelete(scope:String?=state.value.bulkScope, ids:Set<String> = state.value.bulkSelected) {
+        if(state.value.bulkBusy || restoring || scope==null || ids.isEmpty())return
+        val selectedSubscriptions=if(scope=="inbox")state.value.filterLine?.let {line->state.value.subscriptions.filter {it.line==line}.map {it.subscriptionId}} else null
+        beginBulkAction()
+        viewModelScope.launch {
+            try {
+                val targets=withContext(Dispatchers.IO) {BulkSmsRepository(context).snapshot(ids,threads=scope=="inbox",thread=scope.takeUnless {it=="inbox"},subscriptions=selectedSubscriptions)}
+                mutableState.update {it.copy(bulkDelete=targets.takeIf {it.isNotEmpty()},bulkNotice=if(targets.isEmpty()) "No deletable SMS. Messages currently sending are excluded." else null)}
+            } catch(e:CancellationException){throw e}
+            catch(e:Exception){reportError(e.message ?: "Could not prepare deletion.")}
+            finally {mutableState.update {it.copy(bulkBusy=false)}}
+        }
+    }
+    fun confirmBulkDelete() {
+        val targets=state.value.bulkDelete ?: return
+        runBulkAction(targets,delete=true)
+    }
+    fun markBulkRead(allMatching:Boolean=false) {
+        if(state.value.bulkBusy || restoring)return
+        val snapshot=state.value
+        beginBulkAction()
+        viewModelScope.launch {
+            try {
+                val ids=if(allMatching) allMatchingThreads(snapshot) else snapshot.bulkSelected
+                val selectedSubscriptions=snapshot.filterLine?.let {line->snapshot.subscriptions.filter {it.line==line}.map {it.subscriptionId}}
+                val targets=withContext(Dispatchers.IO) {BulkSmsRepository(context).snapshot(ids,threads=true,unreadOnly=true,subscriptions=selectedSubscriptions)}
+                applyBulkTargets(targets,delete=false)
+            } catch(e:CancellationException){throw e}
+            catch(e:Exception){reportError(e.message ?: "Could not mark SMS as read.")}
+            finally {finishBulkAction()}
+        }
+    }
+    private fun runBulkAction(targets:List<SmsTarget>,delete:Boolean) {
+        if(state.value.bulkBusy)return
+        beginBulkAction()
+        viewModelScope.launch {
+            try {applyBulkTargets(targets,delete)}
+            catch(e:CancellationException){throw e}
+            catch(e:Exception){reportError(e.message ?: "Could not change SMS.")}
+            finally {finishBulkAction()}
+        }
+    }
+    private suspend fun applyBulkTargets(targets:List<SmsTarget>,delete:Boolean) {
+        cancelAi()
+        val changed=withContext(NonCancellable+Dispatchers.IO) {BulkSmsRepository(context).apply(targets,delete)}
+        mutableState.update {it.copy(bulkNotice="$changed SMS ${if(delete) "deleted" else "marked as read"}.")}
+    }
+    private suspend fun finishBulkAction() {
+        // Reload authoritative provider state even if only part of an OEM operation succeeded.
+        historyJob?.cancel();historyVersion++
+        rememberDraft()
+        val before=state.value
+        val affected=before.bulkDelete?.map {it.thread}?.toSet().orEmpty()
+        val id=before.selectedId
+        if(id!=null){historyKeys.remove(id);historyWindows.remove(id)}
+        val exists=if(id==null)true else withContext(NonCancellable+Dispatchers.IO) {runCatching {paging.thread(id,state.value.subscriptions,android.os.CancellationSignal())!=null}.getOrDefault(true)}
+        // Keep typed drafts reachable even if Android removes the now-empty thread row.
+        val draftRows=before.conversations.filter {it.id in affected && drafts[it.id]?.first?.isNotBlank()==true}
+        val migrated=withContext(NonCancellable+Dispatchers.IO) {
+            draftRows.mapNotNull {c->runCatching {
+                if(paging.thread(c.id,before.subscriptions,android.os.CancellationSignal())!=null)return@runCatching null
+                val newId=repository.threadId(c.number)
+                val metadata=database.threadMetadata(c.id)
+                if(metadata!=null)database.updateMetadata(newId){metadata}
+                c to c.copy(id=newId,messages=emptyList(),unread=0,historyReady=true,hasOlderMessages=false)
+            }.getOrNull()}
+        }
+        migrated.forEach {(old,new)-> val draft=drafts.remove(old.id);if(draft!=null)drafts[new.id]=draft;emptyThreads.remove(old.id);emptyThreads[new.id]=new}
+        val retainedDraftIds=migrated.map {it.second.id}.toSet()
+        withContext(NonCancellable+Dispatchers.IO) {
+            affected.filter {it !in retainedDraftIds}.forEach {thread->runCatching {
+                val remaining=context.contentResolver.query(Telephony.Sms.CONTENT_URI,arrayOf("_id"),"thread_id=?",arrayOf(thread),null)
+                    ?: error("Cannot check remaining SMS.")
+                if(remaining.use {!it.moveToFirst()})database.removeThreadMetadata(thread)
+            }}
+        }
+        val selectedDraft=migrated.firstOrNull {it.first.id==id}?.second
+        val keepSelected=exists || selectedDraft!=null
+        mutableState.update {it.copy(bulkBusy=false,bulkScope=null,bulkSelected=emptySet(),bulkDelete=null,
+            selectedId=selectedDraft?.id ?: it.selectedId.takeIf {_ -> keepSelected}, draft=if(keepSelected) it.draft else "",sendSubscriptionId=if(keepSelected)it.sendSubscriptionId else null,
+            conversations=(it.conversations.filter {c->c.id !in affected || (c.id==id && exists)}.map {c->if(c.id==id)c.copy(messages=emptyList(),historyReady=false) else c}+migrated.map {pair->pair.second}).distinctBy {c->c.id})}
+        if(!keepSelected && id!=null)emptyThreads.remove(id)
+        inboxWindow=SmsPaging.SIZE
+        refresh()
     }
     override fun onCleared() {
         if (observerRegistered) runCatching { context.contentResolver.unregisterContentObserver(observer) }

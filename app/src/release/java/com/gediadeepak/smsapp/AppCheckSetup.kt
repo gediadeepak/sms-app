@@ -5,7 +5,7 @@ import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderF
 
 internal object AppCheckSetup {
     const val isDevelopment = false
-    const val verificationError = "This phone could not be verified by Play Integrity. Install Sandesh through its configured release channel. The release signing SHA-256 and App Check Play Integrity settings must match the distributed build. Cloud backup and AI require verification."
+    const val verificationError = "This DirectMessage installation could not be verified by Play Integrity. A GitHub APK and a Play Store install may use different signing certificates. The installed certificate's SHA-256 and Firebase App Check distribution settings must match. Check the configured release channel; cloud backup and AI require verification."
     fun debugToken(context: android.content.Context): String? = null
     fun install() {
         FirebaseAppCheck.getInstance().installAppCheckProviderFactory(PlayIntegrityAppCheckProviderFactory.getInstance())

@@ -7,6 +7,7 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import com.sandesh.watch.FaceDesign;
+import com.sandesh.watch.WorldClock;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
@@ -26,12 +27,55 @@ public final class FacePainter {
         p.setAntiAlias(!ambient || !lowBit); p.setStyle(Paint.Style.FILL);
         canvas.drawColor(ambient ? Color.BLACK : face.style.startsWith("RETRO") ? 0xFF111719 : background(face.color));
         if(ambient && burnIn) canvas.translate((clock.get(Calendar.MINUTE)%3-1)*2,(clock.get(Calendar.MINUTE)/3%3-1)*2);
-        if(ambient) ambient(canvas,face,battery);
+        if(face.style.equals("WORLD_TIME")) world(canvas,face,battery,now,ambient);
+        else if(ambient) ambient(canvas,face,battery);
         else if(face.style.equals("RETRO_DUAL")) dual(canvas,face,battery);
         else if(face.style.equals("RETRO")) retro(canvas,face,battery);
         else if(face.style.equals("ANALOG")) analog(canvas,face,battery);
         else digital(canvas,face,battery,face.style.equals("MINIMAL"));
         canvas.restore();
+    }
+    private void world(Canvas c,FaceDesign f,int battery,long now,boolean ambient) {
+        Calendar london=WorldClock.at(WorldClock.LONDON,now), india=WorldClock.at(WorldClock.INDIA,now);
+        int lcd=lcd(f.color),ink=ambient ? Color.WHITE : lcdInk(f.color);
+        if(!ambient) {
+            fill(c,4,4,316,316,0xFF353C40); fill(c,11,11,309,309,0xFFC6CBC9);
+            fill(c,18,39,302,137,0xFF5B686F); fill(c,18,144,302,285,lcd);
+            text(c,"DIRECTMESSAGE",160,29,13,0xFF18272D,false,mono,true);
+            // Upper panel borrows the reference's angled division, without fake sensors.
+            path.reset();path.moveTo(21,42);path.lineTo(113,42);path.lineTo(87,134);path.lineTo(21,134);path.close();
+            p.setColor(lcd);c.drawPath(path,p);
+            text(c,"WORLD",60,68,12,ink,false,mono,true);text(c,"TIME",60,86,12,ink,false,mono,true);
+            if(f.battery)text(c,battery<0 ? "--%" : battery+"%",60,116,16,ink,false,mono,true);
+            text(c,"LONDON, UK",216,58,11,Color.WHITE,false,mono,true);
+            worldDigits(c,london,133,70,27,43,Color.WHITE,f.twentyFour);
+            String uk=london.get(Calendar.DST_OFFSET)==0 ? "GMT" : "BST";
+            text(c,(f.twentyFour ? "24H " : london.get(Calendar.AM_PM)==Calendar.AM ? "AM " : "PM ")+uk,288,128,9,Color.WHITE,true,mono);
+            text(c,"NAVI MUMBAI, INDIA",160,165,12,ink,false,mono,true);
+            worldDigits(c,india,39,181,39,66,ink,f.twentyFour);
+            if(f.seconds)number(c,String.format(Locale.ROOT,"%02d",india.get(Calendar.SECOND)),253,218,16,29,ink,0,false);
+            text(c,f.twentyFour ? "24H  IST" : (india.get(Calendar.AM_PM)==Calendar.AM ? "AM  IST" : "PM  IST"),282,207,9,ink,true,mono);
+            if(f.date) {text(c,worldDate(india),34,270,13,ink,false,mono);text(c,worldDate(london),289,301,10,0xFF18272D,true,mono);}
+        } else {
+            text(c,"LONDON, UK",160,47,14,ink,false,mono,true);
+            worldDigits(c,london,72,62,33,51,ink,f.twentyFour);
+            if(f.date)text(c,worldDate(london),160,137,12,ink,false,mono,true);
+            text(c,"NAVI MUMBAI, INDIA",160,174,14,ink,false,mono,true);
+            worldDigits(c,india,72,189,33,51,ink,f.twentyFour);
+            if(f.date)text(c,worldDate(india),160,264,12,ink,false,mono,true);
+            if(!f.twentyFour) {text(c,london.get(Calendar.AM_PM)==Calendar.AM ? "AM" : "PM",277,111,10,ink,true,mono);text(c,india.get(Calendar.AM_PM)==Calendar.AM ? "AM" : "PM",277,238,10,ink,true,mono);}
+            if(f.battery)text(c,battery<0 ? "--%" : battery+"%",160,295,10,ink,false,mono,true);
+        }
+    }
+    private void worldDigits(Canvas c,Calendar time,float x,float y,float w,float h,int ink,boolean twentyFour) {
+        String digits=String.format(Locale.ROOT,"%02d%02d",FaceDesign.displayedHour(time.get(Calendar.HOUR_OF_DAY),twentyFour),time.get(Calendar.MINUTE));
+        for(int i=0;i<4;i++) {
+            if(i==2) {fill(c,x+1,y+h*.30f,x+5,y+h*.38f,ink);fill(c,x+1,y+h*.64f,x+5,y+h*.72f,ink);x+=11;}
+            digit(c,digits.charAt(i),x,y,w,h,ink,0,false);x+=w+4;
+        }
+    }
+    private String worldDate(Calendar time) {
+        SimpleDateFormat format=new SimpleDateFormat("EEE dd MMM",Locale.UK);format.setTimeZone(time.getTimeZone());return format.format(time.getTime()).toUpperCase(Locale.UK);
     }
     private void retro(Canvas c,FaceDesign f,int battery) {
         c.save(); c.scale(320f/280f,320f/223f); c.translate(-20,-54);

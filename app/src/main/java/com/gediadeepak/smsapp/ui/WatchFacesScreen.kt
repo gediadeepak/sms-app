@@ -87,13 +87,14 @@ internal fun WatchFacesScreen(onBack: () -> Unit) {
                 var face=draft
                 override fun onDraw(canvas: android.graphics.Canvas) { painter.draw(canvas,Rect(0,0,width,height),face,System.currentTimeMillis(),-1,false,false,false) }
             } },update={ it.face=draft; now; it.invalidate() },modifier=Modifier.align(Alignment.CenterHorizontally).widthIn(max=320.dp).fillMaxWidth().aspectRatio(1f))
-            Text("Preview uses your phone’s local time. Battery appears on the watch.",style=MaterialTheme.typography.bodySmall)
+            Text(if(draft.style=="WORLD_TIME") "Navi Mumbai uses India time. London switches between GMT and BST automatically. Both cities keep their own date." else "Preview uses your phone’s local time. Battery appears on the watch.",style=MaterialTheme.typography.bodySmall)
             Text("Saved on watch",style=MaterialTheme.typography.titleMedium)
             faces.forEach { face -> OutlinedButton(onClick={select(face)},enabled=pending==null,modifier=Modifier.fillMaxWidth()) { Text(face.name) } }
             Button(onClick={select(FaceDesign(UUID.randomUUID().toString(),"My face ${faces.size+1}","RETRO_DUAL","GREEN",true,true,true,true))},enabled=pending==null) { Text("New face") }
             OutlinedTextField(value=name,onValueChange={name=it.take(24)},label={Text("Face name")},singleLine=true,enabled=pending==null)
             Text("Clock style",style=MaterialTheme.typography.titleMedium)
-            val labels=listOf("Retro LCD","Digital","Analog","Minimal","Retro Dual")
+            OutlinedButton(onClick={select(FaceDesign(UUID.randomUUID().toString(),"India & London","WORLD_TIME","BLUE",true,true,true,true))},enabled=pending==null) {Text("Navi Mumbai + London face")}
+            val labels=listOf("Retro LCD","Digital","Analog","Minimal","Retro Dual","World time · India & London")
             FaceDesign.STYLES.forEachIndexed { index,value ->
                 Row { RadioButton(selected=draft.style==value,onClick={draft=FaceDesign(draft.id,draft.name,value,draft.color,draft.date,draft.battery,draft.seconds,draft.twentyFour)},enabled=pending==null); Text(labels[index],Modifier.padding(top=12.dp)) }
             }

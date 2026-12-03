@@ -32,6 +32,7 @@ jobs:
           node tools/Test-FirebaseConfig.cjs
           node tools/Test-SmsFeatures.cjs
           node tools/Test-SmsPaging.cjs
+          node tools/Test-SmsBulk.cjs
           ./gradlew :core:test :watch-protocol:test :app:lintDebug :app:lintRelease :wear:lintDebug --no-daemon --max-workers=1
       - name: Build debug APKs and unsigned production APK and AAB
         run: ./gradlew :app:assembleDebug :wear:assembleDebug :app:assembleRelease :app:bundleRelease --no-daemon --max-workers=1
@@ -108,6 +109,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk release-dist/com.directmessage.app.apk
           cp wear/build/outputs/apk/release/wear-release.apk release-dist/directmessage-watch-release.apk
           cp app/build/outputs/bundle/release/app-release.aab release-dist/com.directmessage.app.aab
+          cp docs/previews/world-time-active.png docs/previews/world-time-ambient.png release-dist/
           for apk in release-dist/*.apk; do
             actual=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
             test "$(echo "$actual" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')" = "$(echo "$EXPECTED_CERT" | tr -d ':[:space:]' | tr '[:upper:]' '[:lower:]')" || { echo '::error::Signing certificate mismatch'; exit 1; }
@@ -133,7 +135,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" release-dist/* --target "$GITHUB_SHA" --draft --title "DirectMessage" --notes 'Signed release candidate. Complete the release checklist and physical-device tests before publication. The AAB is for Play upload; the local APK may use the upload certificate rather than the Play app-signing certificate.'
+          APP_VERSION=$(node -p 'require("fs").readFileSync("app/build.gradle.kts","utf8").match(/versionName = "([^"]+)"/)[1]')
+          gh release create "build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" release-dist/* --target "$GITHUB_SHA" --draft --title "DirectMessage ${APP_VERSION}" --notes 'Signed release candidate. Adds bulk SMS selection/read/delete, the native DirectMessage splash and the Navi Mumbai/London watch face. Preview PNGs use synthetic clock/battery data. Complete the release checklist and physical-device tests before publication. The AAB is for Play upload; the local APK may use the upload certificate rather than the Play app-signing certificate.'
       - name: Remove temporary signing material
         if: always()
         run: rm -f "$RUNNER_TEMP/directmessage-release.jks" "$RUNNER_TEMP/aab-cert.txt"

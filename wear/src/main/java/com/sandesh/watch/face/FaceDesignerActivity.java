@@ -46,7 +46,8 @@ public final class FaceDesignerActivity extends Activity {
         saved.setOnItemSelectedListener(new Select() { @Override public void onItemSelected(AdapterView<?> p,View v,int position,long id) { if(!binding && position<faces.size()) { draft=faces.get(position); bind(); } } });
         button("New face",() -> { draft=new FaceDesign(UUID.randomUUID().toString(),newName(),"RETRO","GREEN",true,true,true,android.text.format.DateFormat.is24HourFormat(this)); bind(); });
         label("Face name",13); name=new EditText(this); name.setTextColor(Color.WHITE); name.setSingleLine(true); name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(24)}); content.addView(name,new LinearLayout.LayoutParams(-1,dp(48)));
-        label("Clock style",13); style=spinner(new String[]{"Retro LCD","Digital","Analog","Minimal","Retro Dual"});
+        label("Clock style",13); style=spinner(new String[]{"Retro LCD","Digital","Analog","Minimal","Retro Dual","World time: India & London"});
+        label("World time shows Navi Mumbai and London, including UK daylight saving and each city's date.",12);
         label("Display color",13); color=spinner(new String[]{"LCD green","Blue","Black & white","Purple","Rose","Amber"});
         date=check("Show date"); battery=check("Show watch battery"); seconds=check("Seconds while awake"); twentyFour=check("24-hour digital clock");
         style.setOnItemSelectedListener(new Select() { @Override public void onItemSelected(AdapterView<?> p,View v,int position,long id) { if(!binding) updatePreview(); } });

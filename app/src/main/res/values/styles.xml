@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.Sandesh" parent="android:style/Theme.Material.Light.NoActionBar">
+    <style name="Theme.DirectMessage" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">#245C46</item>
         <item name="android:windowLightStatusBar">true</item>

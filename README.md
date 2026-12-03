@@ -25,6 +25,9 @@ Release signing uses environment variables; see [release preparation](docs/RELEA
 
 ## What is implemented
 
+- Multi-select conversations/messages, Select all beyond the loaded page, mark selected/all as read, and confirmed SMS deletion. See [bulk actions and world time](docs/BULK_SMS_AND_WORLD_TIME.md).
+- A native theme-aware DirectMessage splash, and a dual-city watch face for Navi Mumbai and London with UK daylight-saving support.
+
 - Full-screen **Settings** from the left navigation drawer, with expandable sections for account/backup, appearance, SIM cards, reply ideas, notifications, spam, headset readout and app information. Account, backup, blocked senders and headset options use pages with Back navigation.
 
 - Android default-SMS role onboarding, followed by SMS/SIM permission requests.
