@@ -16,6 +16,8 @@ import com.gediadeepak.smsapp.data.SandeshDatabase
 import com.gediadeepak.smsapp.data.ContactsRepository
 import com.gediadeepak.smsapp.core.ReadoutRouteGuard
 import com.gediadeepak.smsapp.core.ReadoutRouteDecision
+import com.gediadeepak.smsapp.core.OfflineSpeechVoice
+import com.gediadeepak.smsapp.core.SpeechVoiceOption
 import com.gediadeepak.smsapp.telephony.SmsAccess
 import com.gediadeepak.smsapp.telephony.SmsNotifications
 import com.gediadeepak.smsapp.audio.HeadsetReadout.READ
@@ -34,6 +36,7 @@ class HeadsetReadoutService : Service() {
     private var engine: TextToSpeech? = null
     private var engineReady = false
     private var engineInitialized = false
+    private var engineProblem = "The speech engine is not ready. Open Speech voice settings and try again."
     private var destroyed = false
     private var generation = 0
     private var bodyRequest = false
@@ -63,16 +66,39 @@ class HeadsetReadoutService : Service() {
         engine = TextToSpeech(applicationContext) { result -> handler.post {
             if (destroyed) return@post
             engineInitialized = true
-            val voices = if (result == TextToSpeech.SUCCESS) engine?.voices.orEmpty().filter { !it.isNetworkConnectionRequired } else emptyList()
-            val voice = voices.firstOrNull { it.locale.language == Locale.getDefault().language } ?: voices.firstOrNull { it.locale.language == "en" }
-            engineReady = voice != null && engine?.setVoice(voice) == TextToSpeech.SUCCESS
-            if (pendingText != null) { if (engineReady) synthesize(generation) else fail("Install an offline text-to-speech voice in Android settings.") }
+            configureOfflineVoice(result)
+            if (pendingText != null) { if (engineReady) synthesize(generation) else fail(engineProblem) }
         } }
         engine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String?) = Unit
             override fun onDone(id: String?) { handler.post { if (!destroyed && id == generation.toString()) play(generation) } }
             @Deprecated("Android compatibility callback") override fun onError(id: String?) { handler.post { if (!destroyed && id == generation.toString()) fail("The speech engine could not read this message.") } }
         })
+    }
+
+    private fun configureOfflineVoice(result: Int) {
+        val tts = engine
+        if (result != TextToSpeech.SUCCESS || tts == null) {
+            engineProblem = "Your selected speech engine could not initialize. Open Speech voice settings and try again."
+            return
+        }
+        val preferred = runCatching { tts.voice }.getOrNull() ?: runCatching { tts.defaultVoice }.getOrNull()
+        // Some engines omit their current voice from the advertised voice set.
+        val voices = (listOfNotNull(preferred) + runCatching { tts.voices.orEmpty().toList() }.getOrDefault(emptyList())).distinctBy { it.name }
+        fun installedOffline(voice: android.speech.tts.Voice) = !voice.isNetworkConnectionRequired &&
+            TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in voice.features.orEmpty()
+        val candidates = voices.map { SpeechVoiceOption(it.name, it.locale, it.isNetworkConnectionRequired,
+            TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty()) }
+        val chosen = OfflineSpeechVoice.select(candidates, preferred?.name, preferred?.locale, Locale.getDefault()) { name ->
+            runCatching {
+                val voice = voices.first { it.name == name }
+                tts.setVoice(voice) == TextToSpeech.SUCCESS && tts.voice?.let { it.name == name && installedOffline(it) } == true
+            }.getOrDefault(false)
+        }
+        engineReady = chosen != null
+        engineProblem = if (voices.none { installedOffline(it) })
+            "No installed offline speech voice was found. Open Speech voice settings and download a voice for your speech language or English."
+        else "Your speech engine could not select an offline voice for the chosen language. Check Speech voice settings, then try Test headset again."
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -93,7 +119,7 @@ class HeadsetReadoutService : Service() {
         if (testRequest) {
             if (HeadsetReadout.problem(this) != null) { fail(HeadsetReadout.problem(this)!!); return START_NOT_STICKY }
             pendingText = "DirectMessage headset readout is ready."
-            if (engineReady) synthesize(token) else if (engineInitialized) fail("Install an offline text-to-speech voice in Android settings.")
+            if (engineReady) synthesize(token) else if (engineInitialized) fail(engineProblem)
             handler.postDelayed({ if (!destroyed && token == generation) finishReadout() }, 30_000)
             return START_NOT_STICKY
         }
@@ -118,7 +144,7 @@ class HeadsetReadoutService : Service() {
                 val limit = minOf(TextToSpeech.getMaxSpeechInputLength() - 300, 3500)
                 val sender = message[2].take(120)
                 pendingText = if (bodyRequest) "Message from $sender. ${message[3].take(limit)}${if (message[3].length > limit) ". Open DirectMessage to read the rest of this long message." else ""}" else "New SMS from $sender."
-                if (engineReady) synthesize(token) else if (engineInitialized) fail("Install an offline text-to-speech voice in Android settings.")
+                if (engineReady) synthesize(token) else if (engineInitialized) fail(engineProblem)
                 handler.postDelayed({ if (!destroyed && token == generation) finishReadout() }, if (bodyRequest) 300_000 else 30_000)
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { if (token == generation) fail(e.message ?: "Unable to read this message.") }

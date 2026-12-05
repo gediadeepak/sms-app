@@ -10,7 +10,7 @@ Database version 3 adds a spam flag and a separate sender-key table without rebu
 
 ## Headset setup
 
-1. Use Android 9 or newer and enable Sandesh message notifications.
+1. Use Android 9 or newer and enable DirectMessage message notifications.
 2. Connect your headphones. Open **Settings → Headset readout** and explicitly select the intended private output. Android's broad Bluetooth audio type can also include speakers/cars; select the correct device yourself.
 3. Use **Test headset**, then **Stop readout**. Install an offline voice in Android text-to-speech settings if the test reports that no voice is available.
 4. Enable **Announce SMS senders** if wanted. It is off by default and speaks only the sender of newly received, non-spam SMS. Pending-history recovery and restore never announce old messages.
@@ -19,6 +19,14 @@ Database version 3 adds a spam flag and a separate sender-key table without rebu
 Readout synthesizes to an app-private temporary file with an installed offline voice, then uses a short-lived mediaPlayback foreground service. The player begins muted and is unmuted only after checking that its actual route matches the chosen output. Disconnect/noisy broadcasts, route changes and audio-focus loss stop it; private SMS is not resumed automatically. The ongoing notification includes Stop. A process restart never replays old speech.
 
 Selected audio devices and the announcement preference are local to the phone and excluded from backup. Outputs without stable device addresses are selected for the current process session only and may require reselection after the app process restarts. Android/OEM restrictions or audio-focus denial can skip automatic announcements; the ordinary SMS notification and manual Read action remain available. Android 7–8 retain SMS/spam features but the readout service is disabled through a version-qualified resource and guarded startup.
+
+### Speech sample works but readout reports missing voice
+
+Android's sample may use an online voice. Check its sample again with Wi-Fi and mobile data off; installing the engine alone does not install all language packs. Download a voice through the selected engine's **Install voice data** settings if necessary.
+
+DirectMessage 0.12.2 normalizes Samsung's three-letter voice language codes (such as `eng`) to match Android's two-letter language codes (`en`). On the affected Samsung phone, the configured `en-GB-default` voice reports `eng-default`, while the phone language is `en-IN`; the old language check rejected it. The app now prefers the engine's configured speech voice/language, including when it differs from the phone language. It excludes network voices and voices explicitly flagged not installed, and tries another compatible installed offline voice when selection fails. English remains a final language fallback. It checks that the engine actually selected the requested offline voice before submitting message text. It does not switch engines or silently enable cloud speech. Engine initialization failure, absence of offline data, and unsuccessful voice selection have separate user messages.
+
+Regression tests cover differing speech/device languages, rejected-first-candidate fallback, missing voice data, and refusal to activate a network voice. These checks do not replace an actual offline speech and headset-routing test on the affected phone.
 
 ## Mandatory device acceptance before release
 

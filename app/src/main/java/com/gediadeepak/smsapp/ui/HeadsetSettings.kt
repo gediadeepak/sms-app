@@ -50,7 +50,7 @@ internal fun HeadsetSettingsScreen(notificationStatus: SmsNotificationStatus, on
                     catch (_: Exception) { error = "Open Android Settings and search for Text-to-speech." }
                 }
             }, modifier = Modifier.fillMaxWidth()) { Text("Speech voice settings") }
-            Text("Choose your preferred speech engine and download an offline voice for your phone’s language or English. Then return here and test your headset.", color = Muted, fontSize = 12.sp, lineHeight = 21.sp)
+            Text("Choose your preferred speech engine and language in Android settings. Readout uses an installed offline voice, preferring that speech language, then the phone’s language or English. If Android’s sample works but readout fails, check that its voice is downloaded for offline use. Return here and test your headset.", color = Muted, fontSize = 12.sp, lineHeight = 21.sp)
             Text("Choose your headphones", style = MaterialTheme.typography.titleSmall)
             Text("Select a private audio device, not a Bluetooth speaker or car stereo. Playback stops when the selected route is lost or changes.", fontSize = 12.sp, lineHeight = 21.sp, color = Muted)
             if (outputs.isEmpty()) Text("Connect wired, USB or Bluetooth headphones, then choose them here.", color = Muted, fontSize = 13.sp)
