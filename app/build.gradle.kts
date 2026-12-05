@@ -14,7 +14,7 @@ android {
         applicationId = "com.directmessage.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 21
+        versionCode = 22
         versionName = "0.12.2"
     }
     buildFeatures { compose = true }
