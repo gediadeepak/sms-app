@@ -8,8 +8,8 @@ android {
         applicationId = "com.directmessage.app"
         minSdk = 23
         targetSdk = 23 // Sony SWR50 / Android Wear 1.5, not a modern Play Store watch release.
-        versionCode = 24
-        versionName = "0.12.4"
+        versionCode = 25
+        versionName = "0.12.5"
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     buildTypes { release { isMinifyEnabled = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") } }

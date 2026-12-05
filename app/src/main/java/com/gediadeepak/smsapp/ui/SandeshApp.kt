@@ -283,7 +283,8 @@ private fun Inbox(state: InboxState, modifier: Modifier, onSelect: (String) -> U
     val primaryCategories = listOf(SmartCategory.BANKING, SmartCategory.PERSONAL, SmartCategory.OTP, SmartCategory.BILLS, SmartCategory.PROMOTIONS, SmartCategory.SHOPPING, SmartCategory.TRAVEL)
     // Keep this list ready for future offline categories without hiding today's main categories.
     val moreCategoryItems = emptyList<SmartCategory>()
-    val filteredVisible = state.visible.filter { categoryFilter == null || it.smartCategory == categoryFilter.label }
+    val selectedCategory = categoryFilter
+    val filteredVisible = state.visible.filter { selectedCategory == null || it.smartCategory == selectedCategory.label }
     LaunchedEffect(state.folder, state.filterLine, state.preferences.smartCategories, selecting) { categoryFilter = null; moreCategories = false }
     val groupOrder = linkedMapOf<String,Int>()
     fun groupKey(c:Conversation)=when {
