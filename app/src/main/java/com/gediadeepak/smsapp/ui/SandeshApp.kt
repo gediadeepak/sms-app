@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -272,29 +273,38 @@ private fun Sidebar(state: InboxState, onFolder: (Folder) -> Unit, onLine: (SimL
 private fun Inbox(state: InboxState, modifier: Modifier, onSelect: (String) -> Unit, onSearch: (String) -> Unit, onFilter: (SimLine?) -> Unit, onNew: () -> Unit, compact: Boolean = true, onNotifications: () -> Unit = {}, onContacts: () -> Unit = {}, onLoadMore: () -> Unit = {},
     onToggleSelection:(String)->Unit={},onStartSelection:()->Unit={},onSelectAll:()->Unit={},onClearSelection:()->Unit={},onMarkRead:()->Unit={},onMarkAllRead:()->Unit={},onDelete:()->Unit={}) {
     val selecting=state.bulkScope=="inbox"
-    val groupBusinesses=state.preferences.groupBusinesses&&!state.preferences.smartCategories&&!selecting
-    val smartCategories=state.preferences.smartCategories&&!selecting
+    var categoryFilter by remember { mutableStateOf<SmartCategory?>(null) }
+    var moreCategories by remember { mutableStateOf(false) }
+    val categoryTabsEnabled = state.preferences.smartCategories && !selecting
+    val groupBusinesses=state.preferences.groupBusinesses&&!categoryTabsEnabled&&!selecting
+    // Smart categories are now navigated as tabs instead of nested collapsible groups.
+    val smartCategories=false
     var menu by remember {mutableStateOf(false)}
+    val primaryCategories = listOf(SmartCategory.BANKING, SmartCategory.PERSONAL, SmartCategory.OTP, SmartCategory.BILLS, SmartCategory.PROMOTIONS, SmartCategory.SHOPPING, SmartCategory.TRAVEL)
+    // Keep this list ready for future offline categories without hiding today's main categories.
+    val moreCategoryItems = emptyList<SmartCategory>()
+    val filteredVisible = state.visible.filter { categoryFilter == null || it.smartCategory == categoryFilter.label }
+    LaunchedEffect(state.folder, state.filterLine, state.preferences.smartCategories, selecting) { categoryFilter = null; moreCategories = false }
     val groupOrder = linkedMapOf<String,Int>()
     fun groupKey(c:Conversation)=when {
         smartCategories && !c.pinned -> "category:"+c.smartCategory
         groupBusinesses && !c.pinned -> BusinessGroups.label(c.vendor,c.number)?.let { "vendor:"+it } ?: ("thread:"+c.id)
         else -> "thread:"+c.id
     }
-    state.visible.forEachIndexed { index,c -> groupOrder.putIfAbsent(groupKey(c),index) }
-    val businessMembers=state.visible.filter { !it.pinned }.groupBy { BusinessGroups.label(it.vendor,it.number) }
-    val categoryMembers=state.visible.filter { !it.pinned }.groupBy { it.smartCategory }
-    val groupedVisible = state.visible.sortedBy { groupOrder[groupKey(it)] }
+    filteredVisible.forEachIndexed { index,c -> groupOrder.putIfAbsent(groupKey(c),index) }
+    val businessMembers=filteredVisible.filter { !it.pinned }.groupBy { BusinessGroups.label(it.vendor,it.number) }
+    val categoryMembers=filteredVisible.filter { !it.pinned }.groupBy { it.smartCategory }
+    val groupedVisible = filteredVisible.sortedBy { groupOrder[groupKey(it)] }
     val expandedGroups = remember { mutableStateMapOf<String,Boolean>() }
     val displayRows=groupedVisible.filter { c ->
         val group=if(groupBusinesses && !c.pinned) BusinessGroups.label(c.vendor,c.number) else null
         val category=if(smartCategories && !c.pinned) c.smartCategory else null
         group==null && category==null || expandedGroups[group ?: category]==true || businessMembers[group]?.firstOrNull()?.id==c.id || categoryMembers[category]?.firstOrNull()?.id==c.id
     }
-    val list = key(state.folder, state.filterLine, state.query) { rememberLazyListState() }
+    val list = key(state.folder, state.filterLine, state.query, categoryFilter) { rememberLazyListState() }
     val atEnd by remember(list) { derivedStateOf { val info = list.layoutInfo; info.totalItemsCount > 0 && (info.visibleItemsInfo.maxOfOrNull { it.index } ?: -1) >= info.totalItemsCount - 6 } }
     LaunchedEffect(atEnd, state.inboxNext, state.loading, state.loadingMore, state.inboxPageError) {
-        if (!state.preferences.groupBusinesses && !state.preferences.smartCategories && atEnd && state.inboxNext != null && !state.loading && !state.loadingMore && state.inboxPageError == null) onLoadMore()
+        if (!state.preferences.groupBusinesses && !categoryTabsEnabled && atEnd && state.inboxNext != null && !state.loading && !state.loadingMore && state.inboxPageError == null) onLoadMore()
     }
     Column(modifier.fillMaxHeight()) {
         if(selecting)BulkSelectionBar(state.bulkSelected.size,state.bulkBusy,onClearSelection,onSelectAll,onDelete,onMarkRead)
@@ -318,11 +328,30 @@ private fun Inbox(state: InboxState, modifier: Modifier, onSelect: (String) -> U
             leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(20.dp)) }, singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), shape = RoundedCornerShape(9.dp),
             colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow, unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             LineFilter("All lines", state.filterLine == null) { onFilter(null) }
-            state.subscriptions.map { it.line }.distinct().forEach { line -> LineFilter(state.preferences.label(line), state.filterLine == line, line) { onFilter(line) } }
+            state.subscriptions.distinctBy { it.line }.forEach { sim ->
+                val label = sim.displayName.ifBlank { state.preferences.label(sim.line) }
+                LineFilter(label, state.filterLine == sim.line, sim.line) { onFilter(sim.line) }
+            }
         }
-        Row(Modifier.padding(horizontal = 22.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text("CONVERSATIONS", color = Muted, fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.weight(1f)); Text("${state.visible.size}${if (state.inboxNext != null) "+" else ""} loaded", color = Muted, fontSize = 11.sp) }
+        if (categoryTabsEnabled) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LineFilter("All categories", categoryFilter == null) { categoryFilter = null }
+                primaryCategories.forEach { category ->
+                    LineFilter(category.label, categoryFilter == category) { categoryFilter = category }
+                }
+                if (moreCategoryItems.isNotEmpty()) Box {
+                    LineFilter("More", categoryFilter in moreCategoryItems) { moreCategories = true }
+                    DropdownMenu(expanded = moreCategories, onDismissRequest = { moreCategories = false }) {
+                        moreCategoryItems.forEach { category ->
+                            DropdownMenuItem(text = { Text(category.label) }, onClick = { categoryFilter = category; moreCategories = false })
+                        }
+                    }
+                }
+            }
+        }
+        Row(Modifier.padding(horizontal = 22.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) { Text("CONVERSATIONS", color = Muted, fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.weight(1f)); Text("${filteredVisible.size}${if (state.inboxNext != null) "+" else ""} loaded", color = Muted, fontSize = 11.sp) }
         if (state.notificationStatus != SmsNotificationStatus.ENABLED) {
             Row(Modifier.fillMaxWidth().background(Sage).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.NotificationsOff, null, Modifier.size(18.dp), tint = Forest)
@@ -333,7 +362,14 @@ private fun Inbox(state: InboxState, modifier: Modifier, onSelect: (String) -> U
         if (!state.contactsGranted) TextButton(onClick = onContacts, modifier = Modifier.fillMaxWidth()) { Text("Show contact names", fontSize = 12.sp) }
         if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (state.pendingMms > 0) Text("MMS received: attachments are unavailable. See Settings.", color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
-        if (state.visible.isEmpty()) Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text(if (state.loading) "Loading conversations…" else if (state.query.isNotBlank()) "No matching conversations." else "A little space for new conversations.", Modifier.padding(24.dp), color = Muted, fontSize = 14.sp) }
+        if (filteredVisible.isEmpty()) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(if (state.loading) "Loading conversations…" else if (state.query.isNotBlank() || categoryFilter != null) "No matching conversations in the loaded messages." else "A little space for new conversations.", Modifier.padding(24.dp), color = Muted, fontSize = 14.sp)
+                    if (!state.loading && categoryFilter != null && state.inboxNext != null) TextButton(onClick = onLoadMore) { Text("Load 50 more") }
+                }
+            }
+        }
         else LazyColumn(state = list, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 9.dp)) {
             items(displayRows, key = { it.id }) { c ->
                 val group = if(groupBusinesses && !c.pinned) BusinessGroups.label(c.vendor,c.number) else null
