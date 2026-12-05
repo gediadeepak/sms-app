@@ -41,6 +41,7 @@ data class Conversation(
 ) {
     val displayName get() = contactName ?: name
     val initials: String get() = displayName.trim().split(Regex("\\s+")).take(2).mapNotNull { it.firstOrNull() }.joinToString("").uppercase()
+    val smartCategory: String get() = OfflineSmsClassifier.category(number, messages.takeLast(8).joinToString(" ") { it.text }).label
 }
 
 data class Preferences(
@@ -54,6 +55,8 @@ data class Preferences(
     val aiReplies: Boolean = true,
     val undoSend: Boolean = true,
     val groupBusinesses: Boolean = false,
+    val smartCategories: Boolean = false,
+    val smartReminders: Boolean = false,
 ) {
     fun label(line: SimLine): String = when (line) { SimLine.PERSONAL -> personalLabel; SimLine.WORK -> workLabel; SimLine.UNKNOWN -> "Unknown SIM" }
 }

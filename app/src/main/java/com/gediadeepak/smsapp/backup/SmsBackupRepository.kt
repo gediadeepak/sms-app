@@ -52,7 +52,7 @@ class SmsBackupRepository(private val context: Context) {
         val root = JSONObject().put("format", FORMAT).put("version", 1).put("createdAt", System.currentTimeMillis())
             .put("messageCount", messages.length()).put("messages", messages).put("threads", metadata)
             .put("blockedSenders", JSONArray(blockedSenders))
-            .put("preferences", JSONObject().put("personal", p.personalLabel).put("work", p.workLabel).put("theme", p.theme.name).put("suggestions", p.suggestions).put("undoSend",p.undoSend).put("groupBusinesses",p.groupBusinesses))
+            .put("preferences", JSONObject().put("personal", p.personalLabel).put("work", p.workLabel).put("theme", p.theme.name).put("suggestions", p.suggestions).put("undoSend",p.undoSend).put("groupBusinesses",p.groupBusinesses).put("smartCategories",p.smartCategories).put("smartReminders",p.smartReminders))
         return root.toString().toByteArray(Charsets.UTF_8).also { require(it.size <= BackupCipher.MAX_PLAIN_BYTES) { "This backup exceeds the 16 MiB limit." } }
     }
 
@@ -110,7 +110,7 @@ class SmsBackupRepository(private val context: Context) {
             val p = root.getJSONObject("preferences")
             preferences.save(preferences.load().copy(personalLabel = p.getString("personal"), workLabel = p.getString("work"),
                 theme = ThemeMode.valueOf(p.getString("theme")), suggestions = p.getBoolean("suggestions"), defaultSubscriptionId = null, aiEnabled = false,
-                undoSend = p.optBoolean("undoSend",true), groupBusinesses = p.optBoolean("groupBusinesses",false)))
+                undoSend = p.optBoolean("undoSend",true), groupBusinesses = p.optBoolean("groupBusinesses",false), smartCategories = p.optBoolean("smartCategories",false), smartReminders = p.optBoolean("smartReminders",false)))
         } catch (e: Exception) {
             throw IllegalStateException("Restore stopped after $inserted new messages ($skipped already present). Existing messages were kept. You can retry this backup without duplicating restored messages.", e)
         }

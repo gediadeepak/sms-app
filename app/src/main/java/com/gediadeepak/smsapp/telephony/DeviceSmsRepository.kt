@@ -73,6 +73,7 @@ class DeviceSmsRepository(private val context: Context) {
             if (unwanted) SmsNotifications.cancel(context, thread) else {
                 val id = ContentUris.parseId(saved).toString()
                 SmsNotifications.incoming(context, thread, number, id)
+                SmartReminderScheduler.inspect(context, id, thread, number, text)
                 if (receipt.key == announceKey) HeadsetReadout.start(context, id, false)
             }
         }

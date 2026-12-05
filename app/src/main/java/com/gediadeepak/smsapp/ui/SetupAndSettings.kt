@@ -98,6 +98,12 @@ internal fun SettingsScreen(state: InboxState, onSave: (Preferences) -> Unit, on
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text("Group business senders"); Switch(checked=preferences.groupBusinesses,onCheckedChange={onSave(preferences.copy(groupBusinesses=it))}) }
                 Text("Local sender rules and your custom group labels. No messages are uploaded or merged. Pin up to ten chats from the conversation toolbar.",style=MaterialTheme.typography.bodySmall)
             }
+            SettingsSection("Smart inbox", "Offline categories and due-date reminders", expanded == "smart", { toggle("smart") }) {
+                SmartSettingToggle("Smart categorisation", "Group conversations using on-device SMS rules", preferences.smartCategories, { onSave(preferences.copy(smartCategories = it)) })
+                Text("Categories include Personal, Banking, Bills, Shopping, Travel, OTP & security and Promotions. Message text is not sent anywhere for this feature.", fontSize = 12.sp, color = Muted, lineHeight = 20.sp)
+                SmartSettingToggle("Smart due-date reminders", "Read incoming SMS locally and remind you automatically", preferences.smartReminders, { onSave(preferences.copy(smartReminders = it)) })
+                Text("DirectMessage looks for clear payment or deadline wording with a date. It schedules one local notification the day before at 9:00. It does not use AI or upload SMS.", fontSize = 12.sp, color = Muted, lineHeight = 20.sp)
+            }
             SettingsSection("SIM cards", "Labels and default sending SIM", expanded == "sim", { toggle("sim") }) {
                 OutlinedTextField(value = personal, onValueChange = { personal = it.take(18) }, label = { Text("SIM 1 label") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = work, onValueChange = { work = it.take(18) }, label = { Text("SIM 2 label") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -180,5 +186,13 @@ private fun AiSettingToggle(title: String, detail: String, checked: Boolean, onC
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { Text(title); Text(detail, fontSize = 12.sp, color = Muted) }
         Switch(checked = checked, onCheckedChange = onChange, enabled = enabled)
+    }
+}
+
+@Composable
+private fun SmartSettingToggle(title: String, detail: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) { Text(title); Text(detail, fontSize = 12.sp, color = Muted) }
+        Switch(checked = checked, onCheckedChange = onChange)
     }
 }

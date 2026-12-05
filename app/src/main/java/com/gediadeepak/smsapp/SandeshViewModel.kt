@@ -472,7 +472,10 @@ class SandeshViewModel(application: Application) : AndroidViewModel(application)
     fun savePreferences(value: Preferences) {
         if (!value.aiEnabled || value.aiSummaries != state.value.preferences.aiSummaries || value.aiReplies != state.value.preferences.aiReplies) cancelAi()
         val previous = state.value.preferences.defaultSubscriptionId
+        val previousSmartReminders = state.value.preferences.smartReminders
         preferences.save(value); mutableState.update { it.copy(preferences = value) }
+        if (!previousSmartReminders && value.smartReminders) viewModelScope.launch(Dispatchers.IO) { SmartReminderScheduler.scanRecent(context) }
+        if (previousSmartReminders && !value.smartReminders) SmartReminderScheduler.clear(context)
         if (previous != value.defaultSubscriptionId) sendSubscription(resolveSendingSubscription(value.defaultSubscriptionId, state.value.subscriptions.map { it.subscriptionId }))
     }
     fun openWatchDraft(threadId: String?, body: String?) {

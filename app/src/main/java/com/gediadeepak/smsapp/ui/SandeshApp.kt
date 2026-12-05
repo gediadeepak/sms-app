@@ -272,22 +272,29 @@ private fun Sidebar(state: InboxState, onFolder: (Folder) -> Unit, onLine: (SimL
 private fun Inbox(state: InboxState, modifier: Modifier, onSelect: (String) -> Unit, onSearch: (String) -> Unit, onFilter: (SimLine?) -> Unit, onNew: () -> Unit, compact: Boolean = true, onNotifications: () -> Unit = {}, onContacts: () -> Unit = {}, onLoadMore: () -> Unit = {},
     onToggleSelection:(String)->Unit={},onStartSelection:()->Unit={},onSelectAll:()->Unit={},onClearSelection:()->Unit={},onMarkRead:()->Unit={},onMarkAllRead:()->Unit={},onDelete:()->Unit={}) {
     val selecting=state.bulkScope=="inbox"
-    val groupBusinesses=state.preferences.groupBusinesses&&!selecting
+    val groupBusinesses=state.preferences.groupBusinesses&&!state.preferences.smartCategories&&!selecting
+    val smartCategories=state.preferences.smartCategories&&!selecting
     var menu by remember {mutableStateOf(false)}
     val groupOrder = linkedMapOf<String,Int>()
-    fun groupKey(c:Conversation)=if(groupBusinesses && !c.pinned) BusinessGroups.label(c.vendor,c.number)?.let { "vendor:"+it } ?: ("thread:"+c.id) else ("thread:"+c.id)
+    fun groupKey(c:Conversation)=when {
+        smartCategories && !c.pinned -> "category:"+c.smartCategory
+        groupBusinesses && !c.pinned -> BusinessGroups.label(c.vendor,c.number)?.let { "vendor:"+it } ?: ("thread:"+c.id)
+        else -> "thread:"+c.id
+    }
     state.visible.forEachIndexed { index,c -> groupOrder.putIfAbsent(groupKey(c),index) }
     val businessMembers=state.visible.filter { !it.pinned }.groupBy { BusinessGroups.label(it.vendor,it.number) }
+    val categoryMembers=state.visible.filter { !it.pinned }.groupBy { it.smartCategory }
     val groupedVisible = state.visible.sortedBy { groupOrder[groupKey(it)] }
     val expandedGroups = remember { mutableStateMapOf<String,Boolean>() }
     val displayRows=groupedVisible.filter { c ->
         val group=if(groupBusinesses && !c.pinned) BusinessGroups.label(c.vendor,c.number) else null
-        group==null || expandedGroups[group]==true || businessMembers[group]?.firstOrNull()?.id==c.id
+        val category=if(smartCategories && !c.pinned) c.smartCategory else null
+        group==null && category==null || expandedGroups[group ?: category]==true || businessMembers[group]?.firstOrNull()?.id==c.id || categoryMembers[category]?.firstOrNull()?.id==c.id
     }
     val list = key(state.folder, state.filterLine, state.query) { rememberLazyListState() }
     val atEnd by remember(list) { derivedStateOf { val info = list.layoutInfo; info.totalItemsCount > 0 && (info.visibleItemsInfo.maxOfOrNull { it.index } ?: -1) >= info.totalItemsCount - 6 } }
     LaunchedEffect(atEnd, state.inboxNext, state.loading, state.loadingMore, state.inboxPageError) {
-        if (!state.preferences.groupBusinesses && atEnd && state.inboxNext != null && !state.loading && !state.loadingMore && state.inboxPageError == null) onLoadMore()
+        if (!state.preferences.groupBusinesses && !state.preferences.smartCategories && atEnd && state.inboxNext != null && !state.loading && !state.loadingMore && state.inboxPageError == null) onLoadMore()
     }
     Column(modifier.fillMaxHeight()) {
         if(selecting)BulkSelectionBar(state.bulkSelected.size,state.bulkBusy,onClearSelection,onSelectAll,onDelete,onMarkRead)
@@ -330,10 +337,14 @@ private fun Inbox(state: InboxState, modifier: Modifier, onSelect: (String) -> U
         else LazyColumn(state = list, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 9.dp)) {
             items(displayRows, key = { it.id }) { c ->
                 val group = if(groupBusinesses && !c.pinned) BusinessGroups.label(c.vendor,c.number) else null
+                val category = if(smartCategories && !c.pinned) c.smartCategory else null
                 val members = if(group!=null) businessMembers[group].orEmpty() else emptyList()
+                val categoryRows = category?.let { categoryMembers[it].orEmpty() }.orEmpty()
                 val firstInGroup = members.firstOrNull()?.id==c.id
+                val firstInCategory = categoryRows.firstOrNull()?.id==c.id
                 if(group!=null && firstInGroup) TextButton(onClick={expandedGroups[group]=expandedGroups[group]!=true},modifier=Modifier.fillMaxWidth()) { Text("$group · "+members.size+" loaded conversations "+if(expandedGroups[group]==true) "▴" else "▾") }
-                if(group==null || expandedGroups[group]==true) {
+                if(category!=null && firstInCategory) TextButton(onClick={expandedGroups[category]=expandedGroups[category]!=true},modifier=Modifier.fillMaxWidth()) { Text("$category · "+categoryRows.size+" loaded conversations "+if(expandedGroups[category]==true) "▴" else "▾") }
+                if((group==null && category==null) || expandedGroups[group ?: category ?: ""]==true) {
                 val last = c.messages.lastOrNull()
                 Row(Modifier.fillMaxWidth().background(if (if(selecting)c.id in state.bulkSelected else c.id == state.selectedId) Sage else Color.Transparent, RoundedCornerShape(10.dp))
                     .combinedClickable(enabled=!state.bulkBusy,onClick={if(selecting)onToggleSelection(c.id) else onSelect(c.id)},onLongClickLabel="Select conversation",onLongClick={onToggleSelection(c.id)}).padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {

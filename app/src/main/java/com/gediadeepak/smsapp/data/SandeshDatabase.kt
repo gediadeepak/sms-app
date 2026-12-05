@@ -8,15 +8,17 @@ import com.gediadeepak.smsapp.core.*
 
 data class ThreadMetadata(val starred: Boolean = false, val archived: Boolean = false, val alias: String = "", val spam: Boolean = false, val pinned: Boolean = false, val vendor: String = "")
 data class PendingSms(val key: String, val address: String, val text: String, val timestamp: Long, val subscriptionId: Int?)
+data class SmartReminderRow(val key: String, val smsId: String, val threadId: String, val address: String, val body: String, val dueAt: Long, val alertAt: Long)
 
 /** App metadata only: Android's SMS provider remains the source of truth for messages. */
-class SandeshDatabase private constructor(context: Context) : SQLiteOpenHelper(context, "sandesh.db", null, 4) {
+class SandeshDatabase private constructor(context: Context) : SQLiteOpenHelper(context, "sandesh.db", null, 5) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE thread_metadata (thread_id TEXT PRIMARY KEY, starred INTEGER NOT NULL DEFAULT 0, archived INTEGER NOT NULL DEFAULT 0, alias TEXT NOT NULL DEFAULT '', spam INTEGER NOT NULL DEFAULT 0, pinned INTEGER NOT NULL DEFAULT 0, vendor TEXT NOT NULL DEFAULT '')")
         db.execSQL("CREATE TABLE send_parts (sms_id TEXT NOT NULL, part INTEGER NOT NULL, sent INTEGER NOT NULL DEFAULT 0, delivered INTEGER NOT NULL DEFAULT 0, error INTEGER, PRIMARY KEY(sms_id, part))")
         db.execSQL("CREATE TABLE pending_mms (id INTEGER PRIMARY KEY AUTOINCREMENT, received_at INTEGER NOT NULL, subscription_id INTEGER, pdu BLOB NOT NULL)")
         createPendingTable(db)
         createBlockedTable(db)
+        createSmartRemindersTable(db)
     }
     private fun createPendingTable(db: SQLiteDatabase) { db.execSQL("CREATE TABLE IF NOT EXISTS pending_sms (receipt_key TEXT PRIMARY KEY, address TEXT NOT NULL, body TEXT NOT NULL, stamp INTEGER NOT NULL, subscription_id INTEGER)") }
     private fun createBlockedTable(db: SQLiteDatabase) { db.execSQL("CREATE TABLE IF NOT EXISTS blocked_senders (sender_key TEXT PRIMARY KEY, address TEXT NOT NULL, added_at INTEGER NOT NULL)") }
@@ -24,7 +26,9 @@ class SandeshDatabase private constructor(context: Context) : SQLiteOpenHelper(c
         if (oldVersion < 4) { db.execSQL("ALTER TABLE thread_metadata ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0"); db.execSQL("ALTER TABLE thread_metadata ADD COLUMN vendor TEXT NOT NULL DEFAULT ''") }
         if (oldVersion < 2) createPendingTable(db)
         if (oldVersion < 3) { db.execSQL("ALTER TABLE thread_metadata ADD COLUMN spam INTEGER NOT NULL DEFAULT 0"); createBlockedTable(db) }
+        if (oldVersion < 5) createSmartRemindersTable(db)
     }
+    private fun createSmartRemindersTable(db: SQLiteDatabase) { db.execSQL("CREATE TABLE IF NOT EXISTS smart_reminders (reminder_key TEXT PRIMARY KEY, sms_id TEXT NOT NULL, thread_id TEXT NOT NULL, address TEXT NOT NULL, body TEXT NOT NULL, due_at INTEGER NOT NULL, alert_at INTEGER NOT NULL)") }
     fun blockedSenders(): Map<String, String> = buildMap {
         readableDatabase.query("blocked_senders", arrayOf("sender_key", "address"), null, null, null, null, "added_at DESC").use { c -> while (c.moveToNext()) put(c.getString(0), c.getString(1)) }
     }
@@ -104,6 +108,14 @@ class SandeshDatabase private constructor(context: Context) : SQLiteOpenHelper(c
         return results.mapValues { aggregateDelivery(it.value) }
     }
     fun pendingMmsCount(): Int = readableDatabase.rawQuery("SELECT COUNT(*) FROM pending_mms", null).use { it.moveToFirst(); it.getInt(0) }
+    @Synchronized fun saveSmartReminder(row: SmartReminderRow) { writableDatabase.insertWithOnConflict("smart_reminders", null, ContentValues().apply {
+        put("reminder_key", row.key); put("sms_id", row.smsId); put("thread_id", row.threadId); put("address", row.address); put("body", row.body.take(500)); put("due_at", row.dueAt); put("alert_at", row.alertAt)
+    }, SQLiteDatabase.CONFLICT_REPLACE) }
+    fun smartReminder(key: String): SmartReminderRow? = readableDatabase.query("smart_reminders", null, "reminder_key=?", arrayOf(key), null, null, null).use { c ->
+        if (c.moveToFirst()) SmartReminderRow(c.getString(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4), c.getLong(5), c.getLong(6)) else null
+    }
+    fun smartReminders(): List<SmartReminderRow> = buildList { readableDatabase.query("smart_reminders", null, null, null, null, null, "alert_at ASC").use { c -> while (c.moveToNext()) add(SmartReminderRow(c.getString(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4), c.getLong(5), c.getLong(6))) } }
+    @Synchronized fun removeSmartReminder(key: String) { writableDatabase.delete("smart_reminders", "reminder_key=?", arrayOf(key)) }
     fun saveMms(pdu: ByteArray, subscriptionId: Int?) { writableDatabase.insertOrThrow("pending_mms", null, ContentValues().apply { put("received_at", System.currentTimeMillis()); put("subscription_id", subscriptionId); put("pdu", pdu) }) }
     companion object {
         @Volatile private var instance: SandeshDatabase? = null

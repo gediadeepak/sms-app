@@ -16,11 +16,16 @@ import com.gediadeepak.smsapp.MainActivity
 import com.gediadeepak.smsapp.R
 import com.gediadeepak.smsapp.audio.HeadsetReadout
 import com.gediadeepak.smsapp.audio.ReadSmsActionReceiver
+import com.gediadeepak.smsapp.data.SmartReminderRow
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 enum class SmsNotificationStatus { ENABLED, PERMISSION_REQUIRED, APP_BLOCKED, CHANNEL_BLOCKED }
 
 object SmsNotifications {
     private const val CHANNEL = "sandesh_sms"
+    private const val REMINDER_CHANNEL = "smart_reminders"
     private const val INCOMING_TAG = "sandesh.incoming"
     private fun manager(context: Context) = context.getSystemService(NotificationManager::class.java)
 
@@ -32,6 +37,10 @@ object SmsNotifications {
             }
             // The same ID preserves the user's existing channel settings, including blocks.
             manager(context).createNotificationChannel(channel)
+            manager(context).createNotificationChannel(NotificationChannel(REMINDER_CHANNEL, "Smart reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Offline due-date reminders found in incoming SMS"
+                setShowBadge(true)
+            })
         }
     }
 
@@ -119,4 +128,22 @@ object SmsNotifications {
         Intent(context, MainActivity::class.java).setAction(Intent.ACTION_SENDTO).setData(Uri.fromParts("smsto", number, null)).putExtra("sms_body", body))
     fun test(context: Context) = post(context, -103, "DirectMessage test notification", "This is a test alert, not an SMS. New message alerts use this same Messages channel.",
         Intent(context, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
+
+    fun dueReminder(context: Context, row: SmartReminderRow): Boolean {
+        ensureChannel(context)
+        if (Build.VERSION.SDK_INT >= 33 && !SmsAccess.allowed(context, Manifest.permission.POST_NOTIFICATIONS)) return false
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+        val due = SimpleDateFormat("d MMM", Locale.UK).format(Date(row.dueAt))
+        val intent = Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
+            .setData(Uri.parse("sandesh://thread/${row.threadId}")).putExtra("thread_id", row.threadId)
+        val pending = PendingIntent.getActivity(context, row.key.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(context, REMINDER_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification).setContentTitle("Due date reminder")
+            .setContentText("${row.address} may need payment by $due. Tap to review the SMS.")
+            .setContentIntent(pending).setAutoCancel(true).setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(NotificationCompat.Builder(context, REMINDER_CHANNEL).setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle("DirectMessage reminder").setContentText("A due date reminder is waiting.").build()).build()
+        return runCatching { manager(context).notify("sandesh.reminder", row.key.hashCode(), notification); true }.getOrDefault(false)
+    }
 }
