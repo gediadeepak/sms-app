@@ -21,6 +21,7 @@ class PreferenceStore(context: Context) {
         groupBusinesses = storage.getBoolean("group_businesses", false),
         smartCategories = storage.getBoolean("smart_categories", false),
         smartReminders = storage.getBoolean("smart_reminders", false),
+        advancedFeaturesUnlocked = storage.getBoolean("advanced_features_unlocked", false),
     )
     fun save(preferences: Preferences) { storage.edit().putString("personal", preferences.personalLabel).putString("work", preferences.workLabel)
         .putBoolean("suggestions", preferences.suggestions).putString("theme", preferences.theme.name)
@@ -29,5 +30,6 @@ class PreferenceStore(context: Context) {
         .putBoolean("ai_replies", preferences.aiReplies).putBoolean("undo_send", preferences.undoSend)
         .putBoolean("group_businesses", preferences.groupBusinesses)
         .putBoolean("smart_categories", preferences.smartCategories)
-        .putBoolean("smart_reminders", preferences.smartReminders).apply() }
+        .putBoolean("smart_reminders", preferences.smartReminders)
+        .putBoolean("advanced_features_unlocked", preferences.advancedFeaturesUnlocked).apply() }
 }

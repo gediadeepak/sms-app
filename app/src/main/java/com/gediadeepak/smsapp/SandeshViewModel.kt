@@ -87,7 +87,7 @@ class SandeshViewModel(application: Application) : AndroidViewModel(application)
         val current = mutableAi.value
         val selected = state.value.selected
         if (current.conversationId != null && (selected == null || selected.id != current.conversationId || selected.spam || selected.blocked ||
-                !state.value.ready || !SmsAccess.ready(context) || !state.value.preferences.aiEnabled || AiContextPolicy.prepare(selected).fingerprint != current.fingerprint)) {
+                !state.value.ready || !SmsAccess.ready(context) || !state.value.preferences.advancedFeaturesUnlocked || !state.value.preferences.aiEnabled || AiContextPolicy.prepare(selected).fingerprint != current.fingerprint)) {
             cancelAi()
         }
     }
@@ -95,7 +95,7 @@ class SandeshViewModel(application: Application) : AndroidViewModel(application)
     fun generateAi(task: AiTask, tone: Tone, expectedFingerprint: String, insertIntoDraft: Boolean = false) {
         val snapshot = state.value
         val conversation = snapshot.selected ?: return
-        if (!snapshot.ready || !conversation.historyReady || snapshot.historyLoading || !SmsAccess.ready(context) || conversation.spam || conversation.blocked || !snapshot.preferences.aiEnabled ||
+        if (!snapshot.ready || !conversation.historyReady || snapshot.historyLoading || !SmsAccess.ready(context) || conversation.spam || conversation.blocked || !snapshot.preferences.advancedFeaturesUnlocked || !snapshot.preferences.aiEnabled ||
             (task == AiTask.SUMMARY && !snapshot.preferences.aiSummaries) || (task == AiTask.REPLIES && !snapshot.preferences.aiReplies)) return
         if (mutableAi.value.loading) return
         val input = AiContextPolicy.prepare(conversation)
@@ -130,7 +130,7 @@ class SandeshViewModel(application: Application) : AndroidViewModel(application)
         invalidateAiIfChanged()
         val result = mutableAi.value
         val snapshot = state.value
-        if (result.conversationId != snapshot.selectedId || text !in result.replies || !snapshot.preferences.aiEnabled || !snapshot.preferences.aiReplies) return false
+        if (result.conversationId != snapshot.selectedId || text !in result.replies || !snapshot.preferences.advancedFeaturesUnlocked || !snapshot.preferences.aiEnabled || !snapshot.preferences.aiReplies) return false
         val base = if (snapshot.draft == result.insertedDraft) result.draftBeforeInsertion.orEmpty() else snapshot.draft
         val combined = ComposerRules.append(base, text)
         if (combined == null) {
@@ -470,7 +470,7 @@ class SandeshViewModel(application: Application) : AndroidViewModel(application)
         return newConversation("", number, subscription, source.text, appendBody = true)
     }
     fun savePreferences(value: Preferences) {
-        if (!value.aiEnabled || value.aiSummaries != state.value.preferences.aiSummaries || value.aiReplies != state.value.preferences.aiReplies) cancelAi()
+        if (!value.advancedFeaturesUnlocked || !value.aiEnabled || value.aiSummaries != state.value.preferences.aiSummaries || value.aiReplies != state.value.preferences.aiReplies) cancelAi()
         val previous = state.value.preferences.defaultSubscriptionId
         val previousSmartReminders = state.value.preferences.smartReminders
         preferences.save(value); mutableState.update { it.copy(preferences = value) }

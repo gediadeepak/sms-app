@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.core.app.RemoteInput
 import com.gediadeepak.smsapp.core.WatchReplyRules
 import com.gediadeepak.smsapp.core.validNumber
+import com.gediadeepak.smsapp.data.PreferenceStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,7 +23,7 @@ class WatchActionReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                if (!WatchSettings(context).load().actions) return@launch
+                if (!PreferenceStore(context).load().advancedFeaturesUnlocked || !WatchSettings(context).load().actions) return@launch
                 val message = WatchNotifications.message(context, path[1], path[2]) ?: return@launch
                 if (intent.action == WatchNotifications.READ) DeviceSmsRepository(context).markReadThrough(message.thread, message.id, message.date)
                 else if (validNumber(message.number)) {

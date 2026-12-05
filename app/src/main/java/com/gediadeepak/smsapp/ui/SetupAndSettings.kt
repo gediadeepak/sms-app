@@ -79,8 +79,10 @@ internal fun LinePicker(selected: Int?, subscriptions: List<DeviceSim>, preferen
 internal fun SettingsScreen(state: InboxState, onSave: (Preferences) -> Unit, onNotifications: () -> Unit, onTestNotifications: () -> Unit, onAppSettings: () -> Unit, aiAccess: AiAccessState, onAiCheck: () -> Unit, onContacts: () -> Unit, onAccount: () -> Unit, onBackup: () -> Unit, onBlockedSenders: () -> Unit, onHeadset: () -> Unit, onWatch: () -> Unit, onDismiss: () -> Unit) {
     val preferences = state.preferences
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
+    var aboutTaps by rememberSaveable { mutableIntStateOf(0) }
     var personal by rememberSaveable(preferences.personalLabel) { mutableStateOf(preferences.personalLabel) }
     var work by rememberSaveable(preferences.workLabel) { mutableStateOf(preferences.workLabel) }
+    val advancedUnlocked = preferences.advancedFeaturesUnlocked
     fun toggle(section: String) { expanded = if (expanded == section) null else section }
     SettingsPage("Settings", onDismiss) {
         Column(Modifier.widthIn(max = 680.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -117,7 +119,7 @@ internal fun SettingsScreen(state: InboxState, onSave: (Preferences) -> Unit, on
                 OutlinedButton(onClick = onContacts, modifier = Modifier.fillMaxWidth()) { Text(if (state.contactsGranted) "Refresh contact names" else "Allow contacts") }
                 TextButton(onClick = onAppSettings) { Text("Manage Android permissions") }
             }
-            SettingsSection("AI assistance", if (preferences.aiEnabled) "Gemini summaries and reply drafts" else "Off · optional Google Gemini features", expanded == "ai", { toggle("ai") }) {
+            if (advancedUnlocked) SettingsSection("AI assistance", if (preferences.aiEnabled) "Gemini summaries and reply drafts" else "Off · optional Google Gemini features", expanded == "ai", { toggle("ai") }) {
                 Text("AI uses Google Gemini through Firebase. When you tap Generate, eligible text from the conversation you select is sent to Google. Review the preview first. Cloud processing and charges may apply.", fontSize = 13.sp, color = Muted, lineHeight = 21.sp)
                 AiSettingToggle("Enable AI", "Off by default · requests only when you choose", preferences.aiEnabled, { onSave(preferences.copy(aiEnabled = it)) })
                 AiSettingToggle("Show summarize button", "Summarize the selected conversation", preferences.aiSummaries, { onSave(preferences.copy(aiSummaries = it)) }, preferences.aiEnabled)
@@ -143,15 +145,22 @@ internal fun SettingsScreen(state: InboxState, onSave: (Preferences) -> Unit, on
                 Text("Blocked SMS stays in Spam without alerts. Manage individual senders here.", fontSize = 13.sp, color = Muted)
                 OutlinedButton(onClick = onBlockedSenders, modifier = Modifier.fillMaxWidth()) { Text("Blocked senders") }
             }
-            SettingsSection("Headset readout", "Sender announcements and manual reading", expanded == "headset", { toggle("headset") }) {
+            if (advancedUnlocked) SettingsSection("Headset readout", "Sender announcements and manual reading", expanded == "headset", { toggle("headset") }) {
                 OutlinedButton(onClick = onHeadset, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Headphones, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Headset readout") }
             }
-            SettingsSection("Smartwatch", "Sony SmartWatch 3 · notification support", expanded == "watch", { toggle("watch") }) {
+            if (advancedUnlocked) SettingsSection("Smartwatch", "Sony SmartWatch 3 · notification support", expanded == "watch", { toggle("watch") }) {
                 OutlinedButton(onClick = onWatch, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Watch, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Smartwatch settings") }
             }
-            SettingsSection("About DirectMessage", "SMS support and storage", expanded == "about", { toggle("about") }) {
+            SettingsSection("About DirectMessage", if (advancedUnlocked) "SMS support and storage · advanced features unlocked" else "SMS support and storage", expanded == "about", {
+                if (!advancedUnlocked) {
+                    aboutTaps = (aboutTaps + 1).coerceAtMost(10)
+                    if (aboutTaps >= 10) onSave(preferences.copy(advancedFeaturesUnlocked = true))
+                }
+                toggle("about")
+            }) {
                 PrivacyLinks(showDeletion = true)
                 Text("SMS only · MMS/RCS not supported. App flags and send receipts use a private SQLite database. SMS stays in Android’s system store; encrypted backups are available under Backup & restore.", fontSize = 12.sp, lineHeight = 21.sp, color = Muted)
+                if (!advancedUnlocked) Text("Tap this About DirectMessage header 10 times to enable optional AI, headset and smartwatch features.", fontSize = 12.sp, lineHeight = 20.sp, color = Muted)
                 if (state.pendingMms > 0) Text("${state.pendingMms} MMS notification(s) received. Attachments cannot be downloaded or displayed. Switch back to a full messaging app for future MMS.", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
             }
         }

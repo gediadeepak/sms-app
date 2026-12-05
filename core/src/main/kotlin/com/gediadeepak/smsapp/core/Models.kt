@@ -57,6 +57,8 @@ data class Preferences(
     val groupBusinesses: Boolean = false,
     val smartCategories: Boolean = false,
     val smartReminders: Boolean = false,
+    /** Optional AI, headset and smartwatch tools require an explicit local unlock. */
+    val advancedFeaturesUnlocked: Boolean = false,
 ) {
     fun label(line: SimLine): String = when (line) { SimLine.PERSONAL -> personalLabel; SimLine.WORK -> workLabel; SimLine.UNKNOWN -> "Unknown SIM" }
 }

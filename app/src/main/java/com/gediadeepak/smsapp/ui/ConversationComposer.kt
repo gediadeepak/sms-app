@@ -41,7 +41,7 @@ internal fun ConversationComposer(state: InboxState, model: SandeshViewModel, on
         if (field.text != state.draft) field = TextFieldValue(state.draft, TextRange(state.draft.length))
     }
     Column(Modifier.padding(horizontal = 10.dp).padding(bottom = 12.dp)) {
-        if (state.preferences.aiEnabled && (state.preferences.aiReplies || state.preferences.aiSummaries)) {
+        if (state.preferences.advancedFeaturesUnlocked && state.preferences.aiEnabled && (state.preferences.aiReplies || state.preferences.aiSummaries)) {
           Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(10.dp),
               border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
           Column(Modifier.heightIn(max = if (keyboardVisible) 96.dp else 220.dp).verticalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 6.dp)) {

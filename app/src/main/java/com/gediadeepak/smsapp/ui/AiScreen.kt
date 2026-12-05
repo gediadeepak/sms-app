@@ -23,7 +23,7 @@ internal fun AiScreen(state: InboxState, model: SandeshViewModel, initialTask: A
     var task by rememberSaveable { mutableStateOf(if (initialTask == AiTask.REPLIES && state.preferences.aiReplies) AiTask.REPLIES else if (state.preferences.aiSummaries) AiTask.SUMMARY else AiTask.REPLIES) }
     var tone by rememberSaveable { mutableStateOf(Tone.FRIENDLY) }
     var preview by rememberSaveable { mutableStateOf(false) }
-    val available = state.ready && state.preferences.aiEnabled && conversation != null && !conversation.spam && !conversation.blocked
+    val available = state.ready && state.preferences.advancedFeaturesUnlocked && state.preferences.aiEnabled && conversation != null && !conversation.spam && !conversation.blocked
     val close = { model.cancelAi(); onBack() }
     SettingsPage("AI assistance", close) {
         Column(Modifier.widthIn(max = 680.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

@@ -7,6 +7,7 @@ import android.provider.Telephony
 import com.gediadeepak.smsapp.core.*
 import com.gediadeepak.smsapp.data.SandeshDatabase
 import com.gediadeepak.smsapp.data.PendingSms
+import com.gediadeepak.smsapp.data.PreferenceStore
 import com.gediadeepak.smsapp.audio.HeadsetReadout
 
 class DeviceSmsRepository(private val context: Context) {
@@ -74,7 +75,7 @@ class DeviceSmsRepository(private val context: Context) {
                 val id = ContentUris.parseId(saved).toString()
                 SmsNotifications.incoming(context, thread, number, id)
                 SmartReminderScheduler.inspect(context, id, thread, number, text)
-                if (receipt.key == announceKey) HeadsetReadout.start(context, id, false)
+                if (receipt.key == announceKey && PreferenceStore(context).load().advancedFeaturesUnlocked) HeadsetReadout.start(context, id, false)
             }
         }
         database.acknowledgeIncoming(receipt.key)

@@ -127,7 +127,7 @@ fun SandeshApp(model: SandeshViewModel, onSetup: () -> Unit = {}, onAppSettings:
         }, onBack = { newMessage = false; forwardedId = null })
         return
     }
-    if (assistant) {
+    if (assistant && state.preferences.advancedFeaturesUnlocked) {
         AiScreen(state, model, aiStartTask) { assistant = false }
         return
     }
@@ -151,7 +151,7 @@ fun SandeshApp(model: SandeshViewModel, onSetup: () -> Unit = {}, onAppSettings:
                 topBar = {
                     if (!wide && state.selected != null) {
                         ConversationHeader(state.selected!!, model::back, model::star, model::archive,
-                            if (state.preferences.aiEnabled && (state.preferences.aiReplies || state.preferences.aiSummaries) && !state.selected!!.spam && !state.selected!!.blocked) ({ aiStartTask = if (state.preferences.aiReplies) AiTask.REPLIES else AiTask.SUMMARY; assistant = true }) else null, onSpamAction = { spamAction = it })
+                            if (state.preferences.advancedFeaturesUnlocked && state.preferences.aiEnabled && (state.preferences.aiReplies || state.preferences.aiSummaries) && !state.selected!!.spam && !state.selected!!.blocked) ({ aiStartTask = if (state.preferences.aiReplies) AiTask.REPLIES else AiTask.SUMMARY; assistant = true }) else null, onSpamAction = { spamAction = it })
                     } else {
                         TopAppBar(title = {
                             Column {
@@ -431,11 +431,11 @@ private fun Thread(state: InboxState, modifier: Modifier, model: SandeshViewMode
     LaunchedEffect(oldestVisible, c.id, c.hasOlderMessages, c.messages.size, state.historyLoading, state.historyPageError) {
         if (oldestVisible && c.historyReady && c.hasOlderMessages && !state.historyLoading && state.historyPageError == null) model.loadMoreMessages()
     }
-    val readAvailable = !c.spam && !c.blocked && HeadsetReadout.selected(LocalContext.current) != null && state.notificationStatus == SmsNotificationStatus.ENABLED
+    val readAvailable = state.preferences.advancedFeaturesUnlocked && !c.spam && !c.blocked && HeadsetReadout.selected(LocalContext.current) != null && state.notificationStatus == SmsNotificationStatus.ENABLED
     LaunchedEffect(c.id, c.messages.lastOrNull()?.id) { if (scroll.firstVisibleItemIndex < 3) scroll.scrollToItem(0) }
     Column(modifier.fillMaxHeight()) {
         if(selecting)BulkSelectionBar(state.bulkSelected.size,state.bulkBusy,model::clearBulkSelection,{model.selectAllBulk(c.id)},{model.prepareBulkDelete()})
-        if (showHeader) ConversationHeader(c, null, model::star, model::archive, if (state.preferences.aiEnabled && (state.preferences.aiReplies || state.preferences.aiSummaries) && !c.spam && !c.blocked) ({ onAssistant(if (state.preferences.aiReplies) AiTask.REPLIES else AiTask.SUMMARY) }) else null, onSpamAction)
+        if (showHeader) ConversationHeader(c, null, model::star, model::archive, if (state.preferences.advancedFeaturesUnlocked && state.preferences.aiEnabled && (state.preferences.aiReplies || state.preferences.aiSummaries) && !c.spam && !c.blocked) ({ onAssistant(if (state.preferences.aiReplies) AiTask.REPLIES else AiTask.SUMMARY) }) else null, onSpamAction)
         if (c.spam || c.blocked) Row(Modifier.fillMaxWidth().background(Sage).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (c.blocked) "Blocked sender · messages kept in Spam" else "Spam · notifications silenced", Modifier.weight(1f), fontSize = 12.sp, color = Forest)
             TextButton(onClick = { onSpamAction("restore") }) { Text(if (c.blocked) "Unblock" else "Not spam") }

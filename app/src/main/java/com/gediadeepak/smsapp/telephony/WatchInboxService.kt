@@ -32,7 +32,7 @@ class WatchInboxService : WearableListenerService() {
             val previous = requests.put(event.sourceNodeId, now)
             if (requests.size > 32) requests.keys.filter { it != event.sourceNodeId }.forEach(requests::remove)
             if (previous != null && now - previous < 600) { status("busy") }
-            else if (!WatchSettings(this).load().inbox) { status("disabled") }
+            else if (!PreferenceStore(this).load().advancedFeaturesUnlocked || !WatchSettings(this).load().inbox) { status("disabled") }
             else if (!SmsAccess.ready(this)) { status("access") }
             else {
                 val sims = SmsAccess.subscriptions(this)
@@ -64,7 +64,7 @@ class WatchInboxService : WearableListenerService() {
                     }
                 }
                 // Disabling the setting while a query runs revokes the response, too.
-                if (!WatchSettings(this).load().inbox || !SmsAccess.ready(this)) {
+                if (!PreferenceStore(this).load().advancedFeaturesUnlocked || !WatchSettings(this).load().inbox || !SmsAccess.ready(this)) {
                     reply.remove("rows"); reply.remove("messages"); reply.remove("sender"); status("disabled")
                 }
             }

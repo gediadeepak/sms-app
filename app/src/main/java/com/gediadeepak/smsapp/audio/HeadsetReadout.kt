@@ -8,6 +8,7 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import com.gediadeepak.smsapp.telephony.SmsNotifications
 import com.gediadeepak.smsapp.telephony.SmsNotificationStatus
+import com.gediadeepak.smsapp.data.PreferenceStore
 import java.util.UUID
 
 data class HeadsetOutput(val key: String, val label: String)
@@ -44,6 +45,7 @@ object HeadsetReadout {
         return "${device.type}|${address.takeIf { it.isNotBlank() } ?: "$session:${device.id}"}"
     }
     fun problem(context: Context): String? = when {
+        !PreferenceStore(context).load().advancedFeaturesUnlocked -> "Headset readout is locked. Tap About DirectMessage 10 times in Settings to enable it."
         Build.VERSION.SDK_INT < 28 -> "Headset readout requires Android 9 or newer."
         SmsNotifications.status(context) != SmsNotificationStatus.ENABLED -> "Enable message notifications before using headset readout."
         selected(context) == null -> "Connect and choose your headset in Settings → Headset readout."

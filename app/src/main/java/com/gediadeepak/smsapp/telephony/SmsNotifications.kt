@@ -17,6 +17,7 @@ import com.gediadeepak.smsapp.R
 import com.gediadeepak.smsapp.audio.HeadsetReadout
 import com.gediadeepak.smsapp.audio.ReadSmsActionReceiver
 import com.gediadeepak.smsapp.data.SmartReminderRow
+import com.gediadeepak.smsapp.data.PreferenceStore
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -70,7 +71,7 @@ object SmsNotifications {
             .setLocalOnly(localOnly).setSilent(silent)
             .setPublicVersion(NotificationCompat.Builder(context, CHANNEL).setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle("DirectMessage").setContentText("Open DirectMessage to view this alert.").build())
-        if (readSmsId != null && HeadsetReadout.selected(context) != null) {
+        if (readSmsId != null && PreferenceStore(context).load().advancedFeaturesUnlocked && HeadsetReadout.selected(context) != null) {
             val action = Intent(context, ReadSmsActionReceiver::class.java).setAction(HeadsetReadout.READ)
                 .setData(Uri.parse("sandesh://read/$readSmsId")).putExtra("sms_id", readSmsId)
             val read = PendingIntent.getBroadcast(context, 0, action, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -85,7 +86,8 @@ object SmsNotifications {
         // Upgrades used untagged notifications. Remove the old card before posting its replacement.
         manager(context).cancel(thread.hashCode())
         val options = WatchSettings(context).load()
-        val message = if (smsId != null && (options.actions || options.previews))
+        val advanced = PreferenceStore(context).load().advancedFeaturesUnlocked
+        val message = if (advanced && smsId != null && (options.actions || options.previews))
             runCatching { WatchNotifications.message(context, thread, smsId) }.getOrNull() else null
         return post(context, thread.hashCode(), "New SMS", "Open DirectMessage to read your message.",
             Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData(Uri.parse("sandesh://thread/$thread")).putExtra("thread_id", thread),
