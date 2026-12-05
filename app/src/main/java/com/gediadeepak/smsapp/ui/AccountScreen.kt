@@ -107,6 +107,9 @@ fun AccountBackupFlow(model: AccountViewModel, startDestination: AccountDestinat
                                     onAccount = { accountReturn = AccountDestination.CLOUD; navigate(if (state.profile.uid == null) AccountDestination.LOGIN else AccountDestination.ACCOUNT) })
                             }
                             if(destination==AccountDestination.CLOUD) FirebaseVerificationPanel()
+                            if (destination in setOf(AccountDestination.ACCOUNT, AccountDestination.LOGIN, AccountDestination.REGISTER)) {
+                                PrivacyLinks(showDeletion = destination == AccountDestination.ACCOUNT)
+                            }
                             Spacer(Modifier.height(18.dp))
                         }
                     }

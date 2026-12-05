@@ -50,6 +50,7 @@ internal fun SmsSetup(state: InboxState, onSetup: () -> Unit, onAppSettings: () 
             Text("Appearance", fontWeight = FontWeight.Medium)
             ThemeOptions(state.preferences.theme) { onPreferences(state.preferences.copy(theme = it)) }
             Text("You can change your default messaging app in Android Settings at any time.", color = Muted, fontSize = 12.sp, lineHeight = 20.sp)
+            PrivacyLinks()
         }
     }
 }
@@ -143,6 +144,7 @@ internal fun SettingsScreen(state: InboxState, onSave: (Preferences) -> Unit, on
                 OutlinedButton(onClick = onWatch, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Watch, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Smartwatch settings") }
             }
             SettingsSection("About DirectMessage", "SMS support and storage", expanded == "about", { toggle("about") }) {
+                PrivacyLinks(showDeletion = true)
                 Text("SMS only · MMS/RCS not supported. App flags and send receipts use a private SQLite database. SMS stays in Android’s system store; encrypted backups are available under Backup & restore.", fontSize = 12.sp, lineHeight = 21.sp, color = Muted)
                 if (state.pendingMms > 0) Text("${state.pendingMms} MMS notification(s) received. Attachments cannot be downloaded or displayed. Switch back to a full messaging app for future MMS.", color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
             }
