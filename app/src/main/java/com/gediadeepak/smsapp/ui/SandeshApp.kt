@@ -2,6 +2,10 @@
 
 package com.gediadeepak.smsapp.ui
 
+import android.text.method.LinkMovementMethod
+import android.text.util.Linkify
+import android.util.TypedValue
+import android.widget.TextView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -32,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -41,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gediadeepak.smsapp.InboxState
 import com.gediadeepak.smsapp.SandeshViewModel
@@ -522,7 +528,12 @@ private fun MessageBubble(message: Message, preferences: Preferences, onRead: ((
                 modifier = Modifier.fillMaxWidth().combinedClickable(onClick = {if(selecting)onToggle()}, onLongClickLabel = "Select message", onLongClick = onToggle)) {
                 Row(verticalAlignment=Alignment.CenterVertically) {
                     if(selecting)Checkbox(checked=selected,onCheckedChange={onToggle()})
-                    Text(message.text, modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 13.dp), fontSize = 16.sp, lineHeight = 26.sp, color = if (message.outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
+                    MessageText(
+                        message.text,
+                        modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 13.dp),
+                        textColor = if (message.outgoing) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                        linkColor = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
             DropdownMenu(expanded = actions, onDismissRequest = { actions = false }) {
@@ -545,6 +556,34 @@ private fun MessageBubble(message: Message, preferences: Preferences, onRead: ((
             if(!selecting)IconButton(onClick = { actions = true }, modifier = Modifier.size(28.dp)) { Icon(Icons.Outlined.MoreHoriz, "Message actions", Modifier.size(16.dp), tint = Muted) }
         }
     }
+}
+
+/**
+ * A selectable native text view keeps Android's familiar copy/paste toolbar while
+ * Linkify makes web addresses visibly clickable. Compose's parent bubble still
+ * provides the message actions menu (copy, forward, share and delete).
+ */
+@Composable
+private fun MessageText(text: String, modifier: Modifier, textColor: Color, linkColor: Color) {
+    AndroidView(
+        modifier = modifier,
+        factory = { context ->
+            TextView(context).apply {
+                autoLinkMask = Linkify.WEB_URLS
+                linksClickable = true
+                movementMethod = LinkMovementMethod.getInstance()
+                setTextIsSelectable(true)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                setLineSpacing(0f, 1.35f)
+                includeFontPadding = true
+            }
+        },
+        update = { view ->
+            view.setTextColor(textColor.toArgb())
+            view.setLinkTextColor(linkColor.toArgb())
+            view.text = text
+        }
+    )
 }
 
 @Composable
